@@ -1,0 +1,70 @@
+// core/server.js
+import { API } from './api.js';
+
+const SERVER_URL = '/FIProjScripts/Dev/scripts/URLServerConnect.php';
+const UPLOAD_URL = '/FIProjScripts/Dev/scripts/URLLocalServerConnect.php';
+
+// core/server.js (Update these two classes)
+
+export class ServerTarget {
+  constructor(targetpage) {
+    this.targetpage = targetpage;
+  }
+
+  async call(funCall, params = {}) {
+    const payload = {
+      targetpage: this.targetpage,
+      funCall: funCall,
+      params: params
+      // Removed session_var: let PHP handle it via cookies!
+    };
+    return await API.post(SERVER_URL, payload);
+  }
+
+  async callLegacy(funCall, extraData = {}) {
+    const payload = {
+      targetpage: this.targetpage,
+      funCall: funCall,
+      ...extraData
+    };
+    return await API.post(SERVER_URL, payload);
+  }
+
+  batch() {
+    return new BatchBuilder(this.targetpage);
+  }
+
+  async upload(formData, path = '../Upload/Data', dbentry = false) {
+    formData.append('targetpage', this.targetpage);
+    formData.append('path', path);
+    formData.append('dbentry', dbentry);
+    formData.append('encryption', false);
+    formData.append('timestamp', new Date().getTime());
+    
+    if (!formData.has('funCall')) {
+      formData.append('funCall', 'FileUpload'); 
+    }
+    return await API.postFormData(UPLOAD_URL, formData);
+  }
+}
+
+class BatchBuilder {
+  constructor(targetpage) {
+    this.targetpage = targetpage;
+    this.calls = [];
+  }
+
+  // ✅ FIX: Changed 'funCall' to 'fun' to match your Customer.php exactly
+  add(id, fun, params = {}) {
+    this.calls.push({ id, fun, params });
+    return this; 
+  }
+
+  async execute() {
+    const payload = {
+      targetpage: this.targetpage,
+      calls: this.calls
+    };
+    return await API.post(SERVER_URL, payload);
+  }
+}
