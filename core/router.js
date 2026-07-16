@@ -62,24 +62,6 @@ export class Router {
   }
 
   updateActiveTab(path) {
-    // 1. Hide the entire bottom nav if we are on the login screen
-    const bottomNav = document.getElementById('bottom-nav');
-    
-    if (path === 'login') {
-      bottomNav.style.display = 'none';
-    } else {
-      bottomNav.style.display = 'flex';
-    }
-
-    // 2. Update active tab colors
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      if (btn.getAttribute('data-target') === path) {
-        btn.classList.add('active');
-        btn.classList.remove('text-gray-400');
-      } else {
-        btn.classList.remove('active');
-        btn.classList.add('text-gray-400');
-      }
-    });
+    // Intentionally left blank for now
   }
 }

@@ -1,53 +1,66 @@
 import { Router } from './core/router.js';
-import { ServerTarget } from './core/server.js'; // <-- Import the Server wrapper
 
 // Import Modules
 import LoginView from './modules/login/login.view.js';
-import ProjectsView from './modules/projects/projects.view.js';
-import TrackingView from './modules/tracking/tracking.view.js';
-import ExpensesView from './modules/expenses/expenses.view.js';
-import AttendanceView from './modules/attendance/attendance.view.js';
-import TestingView from './modules/testing/testing.view.js';
-import DiagramsView from './modules/diagrams/diagrams.view.js';
+import DashboardView from './modules/dashboard/dashboard.view.js';
+import ProjectAddFileView from './modules/projects/add-file.view.js';
 
 // Map Routes
 const routes = {
   'login': LoginView,
-  'projects': ProjectsView,
-  'tracking': TrackingView,
-  'expenses': ExpensesView,
-  'attendance': AttendanceView,
-  'testing': TestingView,
-  'diagrams': DiagramsView
+  'dashboard': DashboardView,
+  'project-add-file': ProjectAddFileView,
+  // Add placeholders for the others so the app doesn't crash if you click them
+  'project-view-files': { render: () => '<h1>Coming Soon</h1>' },
+  'project-readings': { render: () => '<h1>Coming Soon</h1>' },
+  'attendance': { render: () => '<h1>Coming Soon</h1>' },
+  'travel-expense': { render: () => '<h1>Coming Soon</h1>' },
+  'purchase-bill': { render: () => '<h1>Coming Soon</h1>' }
 };
 
 const appRouter = new Router(routes);
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Initialize router
   appRouter.init();
 
+  // --- Side Menu Logic ---
+  const sideMenu = document.getElementById('side-menu');
+  const menuOverlay = document.getElementById('menu-overlay');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  // Open Menu (Called globally from views)
+  window.openMenu = () => {
+    menuOverlay.classList.remove('hidden');
+    // Tiny delay to allow display:block to apply before animating opacity
+    setTimeout(() => {
+      menuOverlay.classList.remove('opacity-0');
+      sideMenu.classList.remove('-translate-x-full');
+    }, 10);
+  };
+
+  // Close Menu
+  window.closeMenu = () => {
+    sideMenu.classList.add('-translate-x-full');
+    menuOverlay.classList.add('opacity-0');
+    setTimeout(() => menuOverlay.classList.add('hidden'), 300);
+  };
+
+  menuOverlay.addEventListener('click', window.closeMenu);
+
+  // Attach Router to Menu Nav Buttons
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const target = e.currentTarget.getAttribute('data-target');
       appRouter.navigate(target);
+      window.closeMenu();
     });
   });
 
-  // ==========================================
-  // BACKEND CONNECTION TEST
-  // ==========================================
-  async function testBackend() {
-    console.log("⏳ Testing backend connection...");
-  
-    const BackendTest = new ServerTarget('Customer');
-    const result = await BackendTest.call('health', { testParam: 'testValue' });
-    
-    if (result) {
-      console.log("✅ Backend Connection SUCCESS!");
-      console.log("📦 Data Received:", result);
-    } else {
-      console.error("❌ Backend Connection FAILED. Check network tab or toast notifications.");
-    }
-  }
-  testBackend();
+  // Logout Logic
+  logoutBtn.addEventListener('click', () => {
+    localStorage.clear();
+    window.closeMenu();
+    appRouter.navigateReplaceRoot('login');
+  });
 });

@@ -78,20 +78,27 @@ export default {
       loginBtn.disabled = true;
       loginBtn.classList.add('opacity-75');
 
-      // BUG FIX: Use ServerTarget to match your PHP architecture!
-      // (Change 'Auth' and 'loginEmployee' to whatever your actual PHP class and function are)
-      const AuthDB = new ServerTarget('Auth');
-      const data = await AuthDB.call('loginEmployee', { username, password });
+      // 1. Target the 'Index' class (since your PHP login function is in Index.php)
+      const LoginTarget = new ServerTarget('Index');
+      
+      // 2. Use callLegacy to send variables exactly as PHP expects them: user, pass, key
+      const data = await LoginTarget.callLegacy('login', { 
+        user: username, 
+        pass: password,
+        key: 'mobileApp' // <-- Your new key to bypass the desktop check!
+      });
 
+      // 3. We only get here if the login actually succeeded (api.js handles errors)
       if (data) {
         localStorage.setItem('emp_username', username);
-        if (data.token) localStorage.setItem('auth_token', data.token);
-
+        localStorage.setItem('emp_name', data.name || username);
+        localStorage.setItem('emp_id', data.employees_id || '');
+        
         Toast.show("Welcome back!", false);
         passwordInput.value = '';
 
-        // BUG FIX: Use navigateReplaceRoot so pressing back doesn't take them back to login!
-        router.navigateReplaceRoot('projects');
+        // Navigate to the dashboard and clear the history stack
+        router.navigateReplaceRoot('dashboard');
       } 
       
       loginBtn.innerText = "Sign In";

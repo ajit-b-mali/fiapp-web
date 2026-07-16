@@ -2,7 +2,6 @@
 import { API } from './api.js';
 
 const SERVER_URL = '/FIProjScripts/Dev/scripts/URLServerConnect.php';
-const UPLOAD_URL = '/FIProjScripts/Dev/scripts/URLLocalServerConnect.php';
 
 // core/server.js (Update these two classes)
 
@@ -34,17 +33,20 @@ export class ServerTarget {
     return new BatchBuilder(this.targetpage);
   }
 
-  async upload(formData, path = '../Upload/Data', dbentry = false) {
+  // 3. FILE UPLOADS
+  // Added 'encryption = false' to the arguments
+  async upload(formData, path = '../Upload/Data', dbentry = false, encryption = false) {
     formData.append('targetpage', this.targetpage);
     formData.append('path', path);
     formData.append('dbentry', dbentry);
-    formData.append('encryption', false);
+    formData.append('encryption', encryption); // Now dynamic!
     formData.append('timestamp', new Date().getTime());
     
     if (!formData.has('funCall')) {
       formData.append('funCall', 'FileUpload'); 
     }
-    return await API.postFormData(UPLOAD_URL, formData);
+
+    return await API.postFormData(SERVER_URL, formData);
   }
 }
 
