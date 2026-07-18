@@ -3,16 +3,17 @@ import { Router } from './core/router.js';
 // Import Modules
 import LoginView from './modules/login/login.view.js';
 import DashboardView from './modules/dashboard/dashboard.view.js';
-import ProjectAddFileView from './modules/projects/add-file.view.js';
+import ProjectAddFileView from './modules/projects/add-files.view.js';
+import ProjectViewFilesView from './modules/projects/view-files.view.js';
+import ProjectReadingsView from './modules/projects/project-readings.view.js';
 
 // Map Routes
 const routes = {
   'login': LoginView,
   'dashboard': DashboardView,
   'project-add-file': ProjectAddFileView,
-  // Add placeholders for the others so the app doesn't crash if you click them
-  'project-view-files': { render: () => '<h1>Coming Soon</h1>' },
-  'project-readings': { render: () => '<h1>Coming Soon</h1>' },
+  'project-view-files': ProjectViewFilesView,
+  'project-readings': ProjectReadingsView,
   'attendance': { render: () => '<h1>Coming Soon</h1>' },
   'travel-expense': { render: () => '<h1>Coming Soon</h1>' },
   'purchase-bill': { render: () => '<h1>Coming Soon</h1>' }

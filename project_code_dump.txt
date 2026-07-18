@@ -7,22 +7,20 @@ import { Router } from './core/router.js';
 
 // Import Modules
 import LoginView from './modules/login/login.view.js';
-import ProjectsView from './modules/projects/projects.view.js';
-import TrackingView from './modules/tracking/tracking.view.js';
-import ExpensesView from './modules/expenses/expenses.view.js';
-import AttendanceView from './modules/attendance/attendance.view.js';
-import TestingView from './modules/testing/testing.view.js';
-import DiagramsView from './modules/diagrams/diagrams.view.js';
+import DashboardView from './modules/dashboard/dashboard.view.js';
+import ProjectAddFileView from './modules/projects/add-files.view.js';
+import ProjectViewFilesView from './modules/projects/view-files.view.js';
 
 // Map Routes
 const routes = {
   'login': LoginView,
-  'projects': ProjectsView,
-  'tracking': TrackingView,
-  'expenses': ExpensesView,
-  'attendance': AttendanceView,
-  'testing': TestingView,
-  'diagrams': DiagramsView
+  'dashboard': DashboardView,
+  'project-add-file': ProjectAddFileView,
+  'project-view-files': ProjectViewFilesView,
+  'project-readings': { render: () => '<h1>Coming Soon</h1>' },
+  'attendance': { render: () => '<h1>Coming Soon</h1>' },
+  'travel-expense': { render: () => '<h1>Coming Soon</h1>' },
+  'purchase-bill': { render: () => '<h1>Coming Soon</h1>' }
 };
 
 const appRouter = new Router(routes);
@@ -31,20 +29,46 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize router
   appRouter.init();
 
-  // Change default start page from 'projects' to 'login'
-  if (!window.location.hash || window.location.hash === '#home') {
-    appRouter.navigate('login');
-  }
+  // --- Side Menu Logic ---
+  const sideMenu = document.getElementById('side-menu');
+  const menuOverlay = document.getElementById('menu-overlay');
+  const logoutBtn = document.getElementById('logout-btn');
 
-  // Attach Router to Bottom Nav
+  // Open Menu (Called globally from views)
+  window.openMenu = () => {
+    menuOverlay.classList.remove('hidden');
+    // Tiny delay to allow display:block to apply before animating opacity
+    setTimeout(() => {
+      menuOverlay.classList.remove('opacity-0');
+      sideMenu.classList.remove('-translate-x-full');
+    }, 10);
+  };
+
+  // Close Menu
+  window.closeMenu = () => {
+    sideMenu.classList.add('-translate-x-full');
+    menuOverlay.classList.add('opacity-0');
+    setTimeout(() => menuOverlay.classList.add('hidden'), 300);
+  };
+
+  menuOverlay.addEventListener('click', window.closeMenu);
+
+  // Attach Router to Menu Nav Buttons
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const target = e.currentTarget.getAttribute('data-target');
       appRouter.navigate(target);
+      window.closeMenu();
     });
   });
-});
 
+  // Logout Logic
+  logoutBtn.addEventListener('click', () => {
+    localStorage.clear();
+    window.closeMenu();
+    appRouter.navigateReplaceRoot('login');
+  });
+});
 
 ============================================================
 FILE: .\index.html
@@ -55,32 +79,71 @@ FILE: .\index.html
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Enterprise Field App</title>
+  <title>FIApp</title>
   
   <!-- Tailwind CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="styles/layout.css">
 </head>
-<body class="bg-gray-50 text-gray-900 flex flex-col h-screen overflow-hidden select-none">
+<body class="bg-gray-50 text-gray-900 flex flex-col h-screen overflow-hidden select-none relative">
 
   <!-- Dynamic Views Inject Here -->
-  <main id="app-content" class="flex-1 overflow-y-auto p-4 pb-20"></main>
+  <main id="app-content" class="flex-1 overflow-y-auto h-full"></main>
 
-  <!-- Bottom Navigation -->
-  <nav class="bg-white flex justify-around py-3 pb-[env(safe-area-inset-bottom,12px)] shadow-[0_-4px_20px_rgba(0,0,0,0.05)] absolute bottom-0 w-full z-50">
-    <button class="nav-btn active flex flex-col items-center gap-1 w-16 text-gray-400 transition-colors" data-target="projects">
-      <span class="text-xl">ðŸ“¸</span>
-      <span class="text-xs font-semibold">Projects</span>
-    </button>
-    <button class="nav-btn flex flex-col items-center gap-1 w-16 text-gray-400 transition-colors" data-target="tracking">
-      <span class="text-xl">ðŸ“</span>
-      <span class="text-xs font-semibold">Track</span>
-    </button>
-    <button class="nav-btn flex flex-col items-center gap-1 w-16 text-gray-400 transition-colors" data-target="expenses">
-      <span class="text-xl">ðŸ’°</span>
-      <span class="text-xs font-semibold">Expenses</span>
-    </button>
-  </nav>
+  <!-- Side Menu Overlay -->
+  <div id="menu-overlay" class="fixed inset-0 bg-black/40 z-[100] hidden opacity-0 transition-opacity duration-300"></div>
+
+  <!-- Side Menu Drawer -->
+  <aside id="side-menu" class="fixed inset-y-0 left-0 w-72 bg-white z-[101] transform -translate-x-full transition-transform duration-300 shadow-2xl flex flex-col">
+    
+    <!-- Menu Header -->
+    <div class="bg-blue-600 p-6 flex flex-col justify-end min-h-[140px]">
+      <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center text-2xl shadow-sm mb-3">ðŸ¤´</div>
+      <h2 id="menu-user-name" class="font-bold text-white text-lg leading-tight">Employee Name</h2>
+      <p class="text-blue-100 text-sm">Ferrites India</p>
+    </div>
+
+    <!-- Menu Links -->
+    <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-1">
+      <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-gray-50 font-semibold text-gray-700 active transition-colors" data-target="dashboard">
+        <span class="text-xl">âž¡ï¸</span> Dashboard
+      </button>
+
+      <!-- PROJECTS GROUP -->
+      <div class="mt-4 mb-1 px-3 text-xs font-extrabold text-gray-400 uppercase tracking-wider">Projects</div>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="project-add-file">
+          <span class="text-lg">âž¡ï¸</span> Add File (Photos)
+        </button>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="project-view-files">
+          <span class="text-lg">âž¡ï¸</span> View Files
+        </button>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="project-readings">
+          <span class="text-lg">âž¡ï¸</span> Readings & Tests
+        </button>
+
+        <!-- OUT-STATION GROUP -->
+        <div class="mt-4 mb-1 px-3 text-xs font-extrabold text-gray-400 uppercase tracking-wider">Out-Station</div>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="attendance">
+          <span class="text-lg">âž¡ï¸</span> Attendance
+        </button>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="travel-expense">
+          <span class="text-lg">âž¡ï¸</span> Travel Expense
+        </button>
+
+        <!-- BILLING GROUP -->
+        <div class="mt-4 mb-1 px-3 text-xs font-extrabold text-gray-400 uppercase tracking-wider">Finance</div>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="purchase-bill">
+          <span class="text-lg">âž¡ï¸</span> Purchase Bill Submit
+        </button>
+      </div>
+
+    <!-- Menu Footer -->
+    <div class="p-4 border-t border-gray-100">
+      <button id="logout-btn" class="flex items-center gap-3 w-full p-3.5 rounded-xl hover:bg-red-50 font-semibold text-red-600 transition-colors">
+        <span class="text-xl">âž¡ï¸</span> Sign Out
+      </button>
+    </div>
+  </aside>
 
   <script type="module" src="app.js"></script>
 </body>
@@ -224,81 +287,85 @@ FILE: .\core\api.js
 // core/api.js
 import { Toast } from '../components/toast.js';
 
-const BASE_URL = 'https://your-backend-domain.com/api'; // Change this to your backend
+const BASE_URL = 'https://ferrites-india.com'; 
 
 export const API = {
-  
   async request(endpoint, options = {}) {
-    const url = `${BASE_URL}${endpoint}`;
+    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const url = `${BASE_URL}${cleanEndpoint}`;
+    
+    // 1. Check if we are sending files
+    const isFormData = options.body instanceof FormData;
+    
+    // 2. Set up base headers
+    const headers = {
+      'Accept': 'application/json',
+      ...options.headers
+    };
+
+    // 3. The Magic Fix: Only force JSON if it's NOT a file upload
+    if (!isFormData && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    // 4. Ensure Content-Type is completely deleted for FormData so the browser can inject the boundary
+    if (isFormData) {
+      delete headers['Content-Type'];
+    }
     
     try {
-      // 1. Make the network call
       const response = await fetch(url, {
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          ...options.headers,
-        },
+        credentials: 'include',
+        headers: headers,
         ...options,
       });
 
-      // 2. Read the raw text FIRST (to handle PHP crashes)
       const rawText = await response.text();
+      
+      console.debug(`API Response from ${url}:`, rawText); // Debugging line
+
       let json;
 
-      // 3. Try parsing JSON safely
       try {
         json = JSON.parse(rawText);
       } catch (parseError) {
-        // This catches PHP Fatal Errors, HTML outputs, or server misconfigurations
-        // We slice the first 200 chars so it doesn't flood the screen with a massive HTML page
         const safeHtml = rawText.replace(/</g, "&lt;").replace(/>/g, "&gt;");
         Toast.show("Server Error: Invalid Response format.", true, safeHtml.substring(0, 200) + "...");
         return null; 
       }
 
-      // 4. Handle HTTP Status Errors (404, 500, etc.)
       if (!response.ok) {
-        // Even if HTTP fails, your backend might send your standard JSON error structure
         const errorMsg = json.message || `HTTP Error ${response.status}`;
         Toast.show(errorMsg, true, json.debug || null);
         return null;
       }
 
-      // 5. Handle your custom Application-level status
-      if (json.status === 'error') {
-        Toast.show(json.message || "An error occurred", true, json.debug || null);
+      if (json.status === 'error' || json.status === 'failed' || json.status === 'expired') {
+        const errorMessage = json.message || json.error || "An error occurred";
+        Toast.show(errorMessage, true, json.debug || null);
         return null; 
       }
 
-      // 6. Success! Return the data payload
-      return json.data;
+      return json.data !== undefined ? json.data : json;
 
     } catch (networkError) {
-      // 7. Catch absolute failures (No internet, CORS error, server totally unreachable)
       Toast.show("Network connection failed. Please check your internet.", true, networkError.message);
       return null;
     }
   },
 
-  // Helper for GET requests
-  get(endpoint) {
-    return this.request(endpoint, { method: 'GET' });
+  get(endpoint) { 
+    return this.request(endpoint, { method: 'GET' }); 
   },
-
-  // Helper for POST requests
-  post(endpoint, bodyData) {
-    return this.request(endpoint, {
-      method: 'POST',
-      body: JSON.stringify(bodyData)
-    });
+  
+  post(endpoint, bodyData) { 
+    return this.request(endpoint, { method: 'POST', body: JSON.stringify(bodyData) }); 
   },
-
-  // Helper for File Uploads (Images/PDFs) - We remove Content-Type so browser sets boundary
+  
+  // Notice how clean this is now! We just pass the formData directly.
   postFormData(endpoint, formData) {
     return this.request(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': undefined }, // Let the browser set multipart/form-data
       body: formData
     });
   }
@@ -326,6 +393,7 @@ export const NativeBridge = {
 FILE: .\core\router.js
 ============================================================
 
+// core/router.js
 export class Router {
   constructor(routes) {
     this.routes = routes;
@@ -335,16 +403,20 @@ export class Router {
 
   init() {
     window.addEventListener('popstate', (e) => {
-      const path = e.state?.path || 'projects';
+      const path = e.state?.path || 'login';
       this.isAtRoot = (path === 'projects');
       this.renderView(path);
     });
-    history.replaceState({ path: 'projects' }, "", "#projects");
-    this.renderView('projects');
+    
+    // Read the current URL hash, default to login if empty
+    const initialPath = window.location.hash.replace('#', '') || 'login';
+    history.replaceState({ path: initialPath }, "", "#" + initialPath);
+    this.isAtRoot = (initialPath === 'projects');
+    this.renderView(initialPath);
   }
 
   navigate(path) {
-    const currentPath = window.location.hash.replace('#', '') || 'projects';
+    const currentPath = window.location.hash.replace('#', '') || 'login';
     if (currentPath === path) return;
 
     if (path === 'projects') {
@@ -358,6 +430,13 @@ export class Router {
       }
       this.renderView(path);
     }
+  }
+
+  // NEW: Used specifically for Login -> Projects to wipe the history stack
+  navigateReplaceRoot(path) {
+    history.replaceState({ path }, "", "#" + path);
+    this.isAtRoot = true;
+    this.renderView(path);
   }
 
   navigateDeep(path) {
@@ -378,27 +457,9 @@ export class Router {
   }
 
   updateActiveTab(path) {
-    // 1. Hide the entire bottom nav if we are on the login screen
-    const bottomNav = document.querySelector('.bottom-nav');
-    if (path === 'login') {
-      bottomNav.style.display = 'none';
-    } else {
-      bottomNav.style.display = 'flex';
-    }
-
-    // 2. Update active tab colors
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      if (btn.getAttribute('data-target') === path) {
-        btn.classList.add('active');
-        btn.classList.remove('text-gray-400');
-      } else {
-        btn.classList.remove('active');
-        btn.classList.add('text-gray-400');
-      }
-    });
+    // Intentionally left blank for now
   }
 }
-
 
 ============================================================
 FILE: .\core\server.js
@@ -408,158 +469,171 @@ FILE: .\core\server.js
 import { API } from './api.js';
 
 const SERVER_URL = '/FIProjScripts/Dev/scripts/URLServerConnect.php';
-const UPLOAD_URL = '/FIProjScripts/Dev/scripts/URLLocalServerConnect.php';
+
+// core/server.js (Update these two classes)
 
 export class ServerTarget {
   constructor(targetpage) {
     this.targetpage = targetpage;
   }
 
-  // 1. SINGLE CALL
-  // Example: new ServerTarget('Customer').call('getProjectsList', { status: 'active' });
   async call(funCall, params = {}) {
     const payload = {
       targetpage: this.targetpage,
       funCall: funCall,
-      params: params,
-      session_var: localStorage.getItem('auth_token') || ''
+      params: params
+      // Removed session_var: let PHP handle it via cookies!
     };
-
     return await API.post(SERVER_URL, payload);
   }
 
-  // 2. THE LEGACY API STYLE (For your manager's old PHP scripts)
   async callLegacy(funCall, extraData = {}) {
     const payload = {
       targetpage: this.targetpage,
       funCall: funCall,
-      session_var: localStorage.getItem('auth_token') || '',
-      ...extraData // This takes { data1: "A", data2: "B" } and dumps them directly at the root
+      ...extraData
     };
     return await API.post(SERVER_URL, payload);
   }
 
-  // 3. BATCH CALLS (Using a fluid Builder pattern)
-  // Example: new ServerTarget('Customer').batch().add('req1', 'getA', {}).add('req2', 'getB', {}).execute();
   batch() {
     return new BatchBuilder(this.targetpage);
   }
 
-  // 3. FILE UPLOADS (Adapted from your old code)
-  async upload(formData, path = '../Upload/Data', dbentry = false) {
-    // Append standard Ferrites-India upload requirements
+  // 3. FILE UPLOADS
+  // Added 'encryption = false' to the arguments
+  async upload(formData, path = '../Upload/Data', dbentry = false, encryption = false) {
     formData.append('targetpage', this.targetpage);
     formData.append('path', path);
     formData.append('dbentry', dbentry);
-    formData.append('encryption', false);
+    formData.append('encryption', encryption); // Now dynamic!
     formData.append('timestamp', new Date().getTime());
-    formData.append('session_var', localStorage.getItem('auth_token') || '');
     
-    // If funCall wasn't already appended by the form, add a default
     if (!formData.has('funCall')) {
       formData.append('funCall', 'FileUpload'); 
     }
 
-    // Uses the postFormData method we built in api.js yesterday
-    return await API.postFormData(UPLOAD_URL, formData);
+    return await API.postFormData(SERVER_URL, formData);
   }
 }
 
-// Helper class for Batch Requests
 class BatchBuilder {
   constructor(targetpage) {
     this.targetpage = targetpage;
     this.calls = [];
   }
 
-  add(id, funCall, params = {}) {
-    this.calls.push({ id, funCall, params });
-    return this; // Returns itself for method chaining
+  // âœ… FIX: Changed 'funCall' to 'fun' to match your Customer.php exactly
+  add(id, fun, params = {}) {
+    this.calls.push({ id, fun, params });
+    return this; 
   }
 
   async execute() {
     const payload = {
       targetpage: this.targetpage,
-      session_var: localStorage.getItem('auth_token') || '',
       calls: this.calls
     };
-
     return await API.post(SERVER_URL, payload);
   }
 }
 
 ============================================================
-FILE: .\modules\attendance\attendance.view.js
+FILE: .\modules\dashboard\dashboard.view.js
 ============================================================
 
+// modules/dashboard/dashboard.view.js
 export default {
   render() {
+    // Grab the name saved during login (fallback to username if missing)
+    const empName = localStorage.getItem('emp_name') || localStorage.getItem('emp_username') || 'Team Member';
+    const firstName = empName.split(' ')[0]; // Just use their first name for the greeting
+
     return `
-      <header class="mb-6 mt-2">
-        <h1 class="text-3xl font-extrabold text-gray-900">Attendance Module</h1>
-        <p class="text-gray-500 mt-1">Manage attendance here.</p>
+      <!-- Top Bar with Hamburger -->
+      <header class="bg-white px-5 py-4 flex items-center justify-between sticky top-0 z-40">
+        <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+        <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-lg shadow-sm">
+          ðŸ¢
+        </div>
       </header>
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-        <p class="text-gray-600">UI for attendance goes here.</p>
+
+      <div class="px-5 pb-8 animate-fade-up">
+        
+        <!-- Greeting -->
+        <section class="mt-4 mb-8">
+          <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Hello, ${firstName}!</h1>
+          <p class="text-gray-500 mt-1 font-medium">Welcome to the Ferrites India portal.</p>
+        </section>
+
+        <!-- Notifications Card -->
+        <section class="mb-8">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-bold text-gray-900">Recent Updates</h2>
+            <span class="text-xs font-bold bg-red-500 text-white px-2 py-1 rounded-full">New</span>
+          </div>
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex gap-4 items-start">
+            <div class="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0">
+              <span class="text-xl">ðŸ””</span>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-gray-900">System Maintenance</p>
+              <p class="text-sm text-gray-500 mt-0.5 leading-relaxed">The ERP will be down for 30 minutes tonight at 2:00 AM IST for routine upgrades.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Vision & Core Values -->
+        <section class="space-y-4">
+          <h2 class="text-lg font-bold text-gray-900 mb-2">Our Foundation</h2>
+          
+          <div class="bg-gradient-to-br from-blue-600 to-blue-800 p-6 rounded-2xl shadow-md text-white">
+            <h3 class="font-bold text-lg mb-2 flex items-center gap-2"><span>ðŸŽ¯</span> Mission & Vision</h3>
+            <p class="text-sm text-blue-100 leading-relaxed">
+              To be the global leader in soft ferrites by delivering uncompromising quality, continuous innovation, and exceptional value to our partners.
+            </p>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <h3 class="font-bold text-lg mb-4 text-gray-900 flex items-center gap-2"><span>ðŸ’Ž</span> Core Values</h3>
+            <ul class="space-y-3">
+              <li class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-green-50 text-green-600 flex items-center justify-center text-sm font-bold">1</div>
+                <span class="text-sm font-semibold text-gray-700">Uncompromising Quality</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center text-sm font-bold">2</div>
+                <span class="text-sm font-semibold text-gray-700">Customer Centricity</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center text-sm font-bold">3</div>
+                <span class="text-sm font-semibold text-gray-700">Continuous Innovation</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
       </div>
     `;
   },
+  
   init(router) {
-    // Add event listeners for attendance here
+    // Attach the globally defined openMenu function to the hamburger button
+    const hamburgerBtn = document.getElementById('hamburger-btn');
+    hamburgerBtn.addEventListener('click', () => window.openMenu());
   }
 };
-
-
-============================================================
-FILE: .\modules\diagrams\diagrams.view.js
-============================================================
-
-export default {
-  render() {
-    return `
-      <header class="mb-6 mt-2">
-        <h1 class="text-3xl font-extrabold text-gray-900">Diagrams Module</h1>
-        <p class="text-gray-500 mt-1">Manage diagrams here.</p>
-      </header>
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-        <p class="text-gray-600">UI for diagrams goes here.</p>
-      </div>
-    `;
-  },
-  init(router) {
-    // Add event listeners for diagrams here
-  }
-};
-
-
-============================================================
-FILE: .\modules\expenses\expenses.view.js
-============================================================
-
-export default {
-  render() {
-    return `
-      <header class="mb-6 mt-2">
-        <h1 class="text-3xl font-extrabold text-gray-900">Expenses Module</h1>
-        <p class="text-gray-500 mt-1">Manage expenses here.</p>
-      </header>
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-        <p class="text-gray-600">UI for expenses goes here.</p>
-      </div>
-    `;
-  },
-  init(router) {
-    // Add event listeners for expenses here
-  }
-};
-
 
 ============================================================
 FILE: .\modules\login\login.view.js
 ============================================================
 
 // modules/login/login.view.js
-import { API } from '../../core/api.js';
+import { ServerTarget } from '../../core/server.js';
 import { Button } from '../../components/buttons.js';
 import { Toast } from '../../components/toast.js';
 
@@ -620,15 +694,12 @@ export default {
     const passwordInput = document.getElementById('password');
     const loginBtn = document.getElementById('login-btn');
 
-    // 1. Autofill Username Logic
     const savedUsername = localStorage.getItem('emp_username');
     if (savedUsername) {
       usernameInput.value = savedUsername;
-      // UX tweak: If username is already there, focus the password field automatically
       setTimeout(() => passwordInput.focus(), 100); 
     }
 
-    // 2. Submit Logic
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       
@@ -637,32 +708,33 @@ export default {
 
       if (!username || !password) return;
 
-      // Update UI to show loading state
       loginBtn.innerText = "Authenticating...";
       loginBtn.disabled = true;
       loginBtn.classList.add('opacity-75');
 
-      // 3. Make the API Call to your backend
-      // (This uses the core/api.js we built, so errors are handled automatically)
-      const data = await API.post('/auth/login', { username, password });
+      // 1. Target the 'Index' class (since your PHP login function is in Index.php)
+      const LoginTarget = new ServerTarget('Index');
+      
+      // 2. Use callLegacy to send variables exactly as PHP expects them: user, pass, key
+      const data = await LoginTarget.callLegacy('login', { 
+        user: username, 
+        pass: password,
+        key: 'mobileApp' // <-- Your new key to bypass the desktop check!
+      });
 
+      // 3. We only get here if the login actually succeeded (api.js handles errors)
       if (data) {
-        // Success: Save username for next time
         localStorage.setItem('emp_username', username);
+        localStorage.setItem('emp_name', data.name || username);
+        localStorage.setItem('emp_id', data.employees_id || '');
         
-        // Optional: Save auth token if your backend sends one
-        if (data.token) localStorage.setItem('auth_token', data.token);
-
         Toast.show("Welcome back!", false);
-        
-        // Clear password field for security before leaving the page
         passwordInput.value = '';
 
-        // Navigate to the main app dashboard
-        router.navigate('projects');
+        // Navigate to the dashboard and clear the history stack
+        router.navigateReplaceRoot('dashboard');
       } 
       
-      // Reset button state (If data is null, api.js already showed the red error toast)
       loginBtn.innerText = "Sign In";
       loginBtn.disabled = false;
       loginBtn.classList.remove('opacity-75');
@@ -671,122 +743,301 @@ export default {
 };
 
 ============================================================
-FILE: .\modules\projects\projects.view.js
+FILE: .\modules\projects\add-files.view.js
 ============================================================
 
+// modules/projects/add-files.view.js
+import { ServerTarget } from '../../core/server.js';
+import { Button } from '../../components/buttons.js';
+import { Toast } from '../../components/toast.js';
+
+export default {
+  render() {
+    return `
+      <!-- Top Bar -->
+      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-40 shadow-sm">
+        <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+        <h1 class="text-xl font-extrabold text-gray-900">Add Project File</h1>
+      </header>
+
+      <div class="p-5 pb-8 animate-fade-up">
+        <form id="upload-form" class="space-y-6">
+          
+          <!-- Project Selection -->
+          <div>
+            <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Select Project</label>
+            <select id="project-id" class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all font-medium" required>
+              <option value="" disabled selected>Loading projects...</option>
+            </select>
+          </div>
+
+          <!-- Camera / File Input UI -->
+          <div>
+            <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Attach Photos</label>
+            <input type="file" id="camera-input" multiple class="hidden">
+            
+            <div id="camera-trigger" class="w-full border-2 border-dashed border-gray-300 rounded-2xl bg-gray-50 p-8 text-center cursor-pointer active:bg-gray-100 transition-colors">
+              <div class="text-4xl mb-2">ðŸ“¸</div>
+              <p class="text-sm font-bold text-gray-700">Tap to take photos</p>
+              <p class="text-xs text-gray-500 mt-1">or select from gallery</p>
+            </div>
+          </div>
+
+          <!-- Preview Area -->
+          <div id="preview-container" class="hidden">
+            <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Selected Files</h3>
+            <ul id="file-list" class="space-y-2"></ul>
+          </div>
+
+          <!-- Submit -->
+          <div class="pt-4">
+            ${Button('Upload Files', 'upload-btn')}
+          </div>
+        </form>
+      </div>
+    `;
+  },
+  
+  async init(router) {
+    document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
+
+    const form = document.getElementById('upload-form');
+    const projectDropdown = document.getElementById('project-id');
+    const cameraInput = document.getElementById('camera-input');
+    const cameraTrigger = document.getElementById('camera-trigger');
+    const fileList = document.getElementById('file-list');
+    const previewContainer = document.getElementById('preview-container');
+    const uploadBtn = document.getElementById('upload-btn');
+
+    // ==========================================
+    // 1. FETCH PROJECTS ON LOAD
+    // ==========================================
+    const ProjectsAPI = new ServerTarget('Projects'); // Targets Projects.php
+    const projectsList = await ProjectsAPI.call('getProjectsList');
+
+    if (projectsList && projectsList.length > 0) {
+      projectDropdown.innerHTML = `<option value="" disabled selected>Select a project...</option>`;
+      projectsList.forEach(proj => {
+        // Displays "432 - test3" using the schema fields you provided
+        projectDropdown.innerHTML += `<option value="${proj.project_id}">${proj.fi_project_id} - ${proj.name}</option>`;
+      });
+    } else {
+      projectDropdown.innerHTML = `<option value="" disabled selected>No active projects found</option>`;
+    }
+
+    // ==========================================
+    // 2. CAMERA & UI LOGIC
+    // ==========================================
+    cameraTrigger.addEventListener('click', () => cameraInput.click());
+
+    cameraInput.addEventListener('change', () => {
+      fileList.innerHTML = '';
+      if (cameraInput.files.length > 0) {
+        previewContainer.classList.remove('hidden');
+        Array.from(cameraInput.files).forEach(file => {
+          fileList.innerHTML += `
+            <li class="bg-white border border-gray-100 p-3 rounded-lg flex items-center justify-between shadow-sm">
+              <span class="text-sm font-medium text-gray-700 truncate">${file.name}</span>
+              <span class="text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded">${(file.size / 1024 / 1024).toFixed(2)} MB</span>
+            </li>
+          `;
+        });
+      } else {
+        previewContainer.classList.add('hidden');
+      }
+    });
+
+    // ==========================================
+    // 3. EXACT UPLOAD PAYLOAD LOGIC
+    // ==========================================
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const projectId = projectDropdown.value;
+      if (!projectId) return Toast.show("Please select a project", true);
+      if (cameraInput.files.length === 0) return Toast.show("Please select at least one photo", true);
+
+      uploadBtn.innerText = "Uploading...";
+      uploadBtn.disabled = true;
+      uploadBtn.classList.add('opacity-75');
+
+      const formData = new FormData();
+      
+      formData.append('project_id', projectId);
+      formData.append('down load_count', '0'); 
+      
+      formData.append('generate_project_access', 'true'); 
+      
+      Array.from(cameraInput.files).forEach(file => {
+        formData.append('files[]', file); 
+      });
+
+      // Target 'Index' class for FileUpload as you noted
+      const IndexAPI = new ServerTarget('Index');
+      
+      // call upload(formData, path, dbentry, encryption)
+      const result = await IndexAPI.upload(formData, '../Upload/Project_Files/', true, true);
+
+      if (result) {
+        Toast.show("Files securely uploaded!", false);
+        form.reset();
+        previewContainer.classList.add('hidden');
+      }
+
+      uploadBtn.innerText = "Upload Files";
+      uploadBtn.disabled = false;
+      uploadBtn.classList.remove('opacity-75');
+    });
+  }
+};
+
+============================================================
+FILE: .\modules\projects\view-files.view.js
+============================================================
+
+// modules/projects/view-files.view.js
 import { ServerTarget } from '../../core/server.js';
 import { Toast } from '../../components/toast.js';
 
 export default {
   render() {
-    return `<div id="project-dashboard">Loading...</div>`;
+    return `
+      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-40 shadow-sm">
+        <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+        <h1 class="text-xl font-extrabold text-gray-900">Project Files</h1>
+      </header>
+
+      <div class="p-5 pb-8 animate-fade-up">
+        
+        <!-- Project Selection -->
+        <div class="mb-6">
+          <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Select Project</label>
+          <select id="project-id" class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 transition-all font-medium">
+            <option value="" disabled selected>Loading projects...</option>
+          </select>
+        </div>
+
+        <!-- Files List -->
+        <div id="files-container" class="hidden">
+          <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Available Documents</h3>
+          <ul id="file-list" class="space-y-3"></ul>
+        </div>
+        
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden text-center py-10">
+          <div class="text-4xl mb-3">ðŸ“­</div>
+          <p class="text-gray-500 font-medium">No files found for this project.</p>
+        </div>
+
+      </div>
+    `;
   },
   
   async init(router) {
-    const Backend = new ServerTarget('ProjectManager');
+    document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
 
-    // Chain multiple calls into a single HTTP request!
-    const results = await Backend.batch()
-      .add('projects', 'getProjectsList', { limit: 10 })
-      .add('stats', 'getStatusTabCounts', {})
-      .add('users', 'getActiveEmployees', {})
-      .execute();
+    const projectDropdown = document.getElementById('project-id');
+    const filesContainer = document.getElementById('files-container');
+    const fileList = document.getElementById('file-list');
+    const emptyState = document.getElementById('empty-state');
 
-    if (results) {
-      // The backend will return an object mapped to your IDs:
-      // { projects: [...], stats: {...}, users: [...] }
-      
-      console.log("Projects:", results.projects);
-      console.log("Stats:", results.stats);
-      
-      document.getElementById('project-dashboard').innerHTML = `
-        <h2>Loaded ${results.projects.length} projects!</h2>
-      `;
+    // 1. FETCH PROJECTS
+    const ProjectsAPI = new ServerTarget('Projects');
+    const projectsList = await ProjectsAPI.call('getProjectsList');
+
+    if (projectsList && projectsList.length > 0) {
+      projectDropdown.innerHTML = `<option value="" disabled selected>Select a project...</option>`;
+      projectsList.forEach(proj => {
+        projectDropdown.innerHTML += `<option value="${proj.project_id}">${proj.fi_project_id} - ${proj.name}</option>`;
+      });
     }
-  }
-};
 
-============================================================
-FILE: .\modules\sales\sales.service.js
-============================================================
+    // 2. FETCH FILES ON PROJECT CHANGE
+    projectDropdown.addEventListener('change', async (e) => {
+      const projectId = e.target.value;
+      
+      fileList.innerHTML = '<p class="text-center text-sm text-gray-500 py-4">Loading files...</p>';
+      filesContainer.classList.remove('hidden');
+      emptyState.classList.add('hidden');
 
-// modules/sales/sales.service.js
-import { ServerTarget } from '../../core/server.js';
+      const files = await ProjectsAPI.call('getProjectFiles', { project_id: projectId });
 
-// Target the 'Customer' PHP class
-const CustomerDB = new ServerTarget('Customer'); 
+      fileList.innerHTML = '';
 
-export const SalesService = {
-  // Simple calls
-  getEnquiries: (status_id, page = 1) => {
-    return CustomerDB.call('getAllCustomerEnquiries', { status_id, page });
-  },
+      if (!files || files.length === 0) {
+        filesContainer.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
 
-  // Calls where you need to format data BEFORE sending
-  saveCustomer: (mainData, contactList, deletedContacts = []) => {
-    // You can manipulate data here before it goes to the server
-    const formattedParams = {
-      main: mainData,
-      contacts: contactList,
-      deleted_contacts: deletedContacts
+      files.forEach(file => {
+        // Build the URL to the file
+        // Make sure this matches your actual server folder structure!
+        const fileUrl = `https://ferrites-india.com/FIProjScripts/Upload/${file.parent}/${file.filename}`;
+        
+        // Determine Icon based on extension
+        let icon = 'ðŸ“„';
+        if (['jpg', 'jpeg', 'png'].includes(file.extension)) icon = 'ðŸ–¼ï¸';
+        if (file.extension === 'pdf') icon = 'ðŸ“•';
+
+        // Render differently based on access
+        if (file.has_access) {
+          fileList.innerHTML += `
+            <li class="bg-white border border-gray-200 p-4 rounded-xl flex items-center justify-between shadow-sm active:bg-blue-50 transition-colors cursor-pointer" onclick="window.openFlutterFile('${fileUrl}')">
+              <div class="flex items-center gap-3 overflow-hidden">
+                <span class="text-2xl">${icon}</span>
+                <div>
+                  <p class="text-sm font-bold text-gray-800 truncate">${file.filename}</p>
+                  <p class="text-xs text-gray-400 mt-0.5">${file.date}</p>
+                </div>
+              </div>
+              <span class="text-blue-500">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+              </span>
+            </li>
+          `;
+        } else {
+          fileList.innerHTML += `
+            <li class="bg-gray-50 border border-gray-200 p-4 rounded-xl flex items-center justify-between opacity-75">
+              <div class="flex items-center gap-3 overflow-hidden">
+                <span class="text-2xl opacity-50">${icon}</span>
+                <div>
+                  <p class="text-sm font-bold text-gray-500 truncate">${file.filename}</p>
+                  <p class="text-xs text-gray-400 mt-0.5">${file.date}</p>
+                </div>
+              </div>
+              <span class="text-gray-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+              </span>
+            </li>
+          `;
+        }
+      });
+    });
+
+    // 3. ATTACH THE GLOBAL FLUTTER CALL 
+    window.openFlutterFile = (url) => {
+      if (window.AppChannel) {
+        // Send the URL to Flutter
+        window.AppChannel.postMessage(JSON.stringify({
+          action: 'open_file',
+          url: url
+        }));
+      } else {
+        // Fallback for when testing in a normal desktop browser
+        window.open(url, '_blank');
+      }
     };
-    return CustomerDB.call('postCRMCustomerSave', formattedParams);
-  },
-
-  // Calls where you need to massage data AFTER receiving it
-  getDashboardStats: async (searchDate) => {
-    const rawData = await CustomerDB.call('getCRMDashboard', { searchDate });
-    if (!rawData) return null; // API wrapper already showed the error toast
-    
-    // Add custom logic after the call resolves
-    rawData.totalCalculated = rawData.open_tickets + rawData.closed_tickets;
-    return rawData;
   }
 };
-
-============================================================
-FILE: .\modules\testing\testing.view.js
-============================================================
-
-export default {
-  render() {
-    return `
-      <header class="mb-6 mt-2">
-        <h1 class="text-3xl font-extrabold text-gray-900">Testing Module</h1>
-        <p class="text-gray-500 mt-1">Manage testing here.</p>
-      </header>
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-        <p class="text-gray-600">UI for testing goes here.</p>
-      </div>
-    `;
-  },
-  init(router) {
-    // Add event listeners for testing here
-  }
-};
-
-
-============================================================
-FILE: .\modules\tracking\tracking.view.js
-============================================================
-
-export default {
-  render() {
-    return `
-      <header class="mb-6 mt-2">
-        <h1 class="text-3xl font-extrabold text-gray-900">Tracking Module</h1>
-        <p class="text-gray-500 mt-1">Manage tracking here.</p>
-      </header>
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-        <p class="text-gray-600">UI for tracking goes here.</p>
-      </div>
-    `;
-  },
-  init(router) {
-    // Add event listeners for tracking here
-  }
-};
-
 
 ============================================================
 FILE: .\styles\layout.css
