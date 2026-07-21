@@ -51,14 +51,14 @@ export const API = {
       if (!response.ok) {
         const errorMsg = json.message || `HTTP Error ${response.status}`;
         console.error(`[API HTTP Error] ${cleanEndpoint}`, json);
-        Toast.show(errorMsg, true, json.debug || json);
+        Toast.show(errorMsg, true, json.debug || '');
         return null;
       }
 
       if (json.status === 'error' || json.status === 'failed' || json.status === 'expired') {
         const errorMessage = json.message || json.error || "An error occurred";
         console.error(`[API Logic Error] ${cleanEndpoint}`, json); 
-        Toast.show(errorMessage, true, json.debug || json);
+        Toast.show(errorMessage, true, json.debug || '');
         return null; 
       }
 
