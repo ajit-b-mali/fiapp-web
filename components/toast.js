@@ -32,9 +32,10 @@ export const Toast = {
 
     // Added onclick="event.stopPropagation()" so clicking inside the debug box to scroll doesn't close the toast
     if (debugInfo) {
+      const safeDebugStr = typeof debugInfo === 'object' ? JSON.stringify(debugInfo, null, 2) : String(debugInfo);
       innerHTML += `
         <div class="mt-3 bg-black/20 rounded p-2 text-xs font-mono overflow-x-auto max-h-32 overflow-y-auto" onclick="event.stopPropagation()">
-          ${debugInfo}
+          <pre>${safeDebugStr}</pre>
         </div>
       `;
     }

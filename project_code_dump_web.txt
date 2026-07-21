@@ -1,0 +1,2236 @@
+﻿
+============================================================
+FILE: .\app.js
+============================================================
+
+import { Router } from './core/router.js';
+import { Debugger } from './components/debugger.js';
+
+// Import Modules
+import LoginView from './modules/login/login.view.js';
+import DashboardView from './modules/dashboard/dashboard.view.js';
+import ProjectAddFileView from './modules/projects/add-files.view.js';
+import ProjectViewFilesView from './modules/projects/view-files.view.js';
+import ProjectReadingsView from './modules/projects/project-readings.view.js';
+import AttendanceView from './modules/attendance/attendance.view.js';
+
+// Map Routes
+const routes = {
+  'login': LoginView,
+  'dashboard': DashboardView,
+  'project-add-file': ProjectAddFileView,
+  'project-view-files': ProjectViewFilesView,
+  'project-readings': ProjectReadingsView,
+  'attendance': AttendanceView,
+  'travel-expense': { render: () => '<h1>Coming Soon</h1>' },
+  'purchase-bill': { render: () => '<h1>Coming Soon</h1>' }
+};
+
+const appRouter = new Router(routes);
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Fire up the debugger
+  Debugger.init();
+
+  // Initialize router
+  appRouter.init();
+
+  // --- Side Menu Logic ---
+  const sideMenu = document.getElementById('side-menu');
+  const menuOverlay = document.getElementById('menu-overlay');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  // Open Menu (Called globally from views)
+  window.openMenu = () => {
+    menuOverlay.classList.remove('hidden');
+    // Tiny delay to allow display:block to apply before animating opacity
+    setTimeout(() => {
+      menuOverlay.classList.remove('opacity-0');
+      sideMenu.classList.remove('-translate-x-full');
+    }, 10);
+  };
+
+  // Close Menu
+  window.closeMenu = () => {
+    sideMenu.classList.add('-translate-x-full');
+    menuOverlay.classList.add('opacity-0');
+    setTimeout(() => menuOverlay.classList.add('hidden'), 300);
+  };
+
+  menuOverlay.addEventListener('click', window.closeMenu);
+
+  // Attach Router to Menu Nav Buttons
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const target = e.currentTarget.getAttribute('data-target');
+      appRouter.navigate(target);
+      window.closeMenu();
+    });
+  });
+
+  // Logout Logic
+  logoutBtn.addEventListener('click', () => {
+    localStorage.clear();
+    window.closeMenu();
+    appRouter.navigateReplaceRoot('login');
+  });
+});
+
+============================================================
+FILE: .\index.html
+============================================================
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FIApp</title>
+  <!-- ZIP Generators -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  
+  <!-- jsPDF for Client-side PDF Generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles/layout.css">
+</head>
+<body class="bg-gray-50 text-gray-900 flex flex-col h-screen overflow-hidden select-none relative">
+
+  <!-- Dynamic Views Inject Here -->
+  <main id="app-content" class="flex-1 overflow-y-auto h-full"></main>
+
+  <!-- Side Menu Overlay -->
+  <div id="menu-overlay" class="fixed inset-0 bg-black/40 z-[100] hidden opacity-0 transition-opacity duration-300"></div>
+
+  <!-- Side Menu Drawer -->
+  <aside id="side-menu" class="fixed inset-y-0 left-0 w-72 bg-white z-[101] transform -translate-x-full transition-transform duration-300 shadow-2xl flex flex-col">
+    
+    <!-- Menu Header -->
+    <div class="bg-blue-600 p-6 flex flex-col justify-end min-h-[140px]">
+      <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center text-2xl shadow-sm mb-3">ðŸ¤´</div>
+      <h2 id="menu-user-name" class="font-bold text-white text-lg leading-tight">Employee Name</h2>
+      <p class="text-blue-100 text-sm">Ferrites India</p>
+    </div>
+
+    <!-- Menu Links -->
+    <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-1">
+      <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-gray-50 font-semibold text-gray-700 active transition-colors" data-target="dashboard">
+        <span class="text-xl">âž¡ï¸</span> Dashboard
+      </button>
+
+      <!-- PROJECTS GROUP -->
+      <div class="mt-4 mb-1 px-3 text-xs font-extrabold text-gray-400 uppercase tracking-wider">Projects</div>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="project-add-file">
+          <span class="text-lg">âž¡ï¸</span> Add File (Photos)
+        </button>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="project-view-files">
+          <span class="text-lg">âž¡ï¸</span> View Files
+        </button>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="project-readings">
+          <span class="text-lg">âž¡ï¸</span> Readings & Tests
+        </button>
+
+        <!-- OUT-STATION GROUP -->
+        <div class="mt-4 mb-1 px-3 text-xs font-extrabold text-gray-400 uppercase tracking-wider">Out-Station</div>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="attendance">
+          <span class="text-lg">âž¡ï¸</span> Attendance
+        </button>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="travel-expense">
+          <span class="text-lg">âž¡ï¸</span> Travel Expense
+        </button>
+
+        <!-- BILLING GROUP -->
+        <div class="mt-4 mb-1 px-3 text-xs font-extrabold text-gray-400 uppercase tracking-wider">Finance</div>
+        <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors ml-2" data-target="purchase-bill">
+          <span class="text-lg">âž¡ï¸</span> Purchase Bill Submit
+        </button>
+      </div>
+
+    <!-- Menu Footer -->
+    <div class="p-4 border-t border-gray-100">
+      <button id="logout-btn" class="flex items-center gap-3 w-full p-3.5 rounded-xl hover:bg-red-50 font-semibold text-red-600 transition-colors">
+        <span class="text-xl">âž¡ï¸</span> Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+
+
+============================================================
+FILE: .\components\buttons.js
+============================================================
+
+export function Button(text, id = "", type = "primary") {
+  const baseClasses = "w-full font-semibold py-3 px-4 rounded-xl transition-colors active:scale-[0.98]";
+  const typeClasses = type === "primary" 
+    ? "bg-blue-600 active:bg-blue-700 text-white shadow-md"
+    : "bg-gray-200 active:bg-gray-300 text-gray-800";
+  return `<button ${id ? `id="${id}"` : ""} class="${baseClasses} ${typeClasses}">${text}</button>`;
+}
+
+
+============================================================
+FILE: .\components\cloud-file-manager.js
+============================================================
+
+// components/cloud-file-manager.js
+import { ServerTarget } from '../core/server.js';
+import { Toast } from './toast.js';
+import { CONFIG } from '../core/config.js';
+
+const Icons = {
+    pdf: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-red-500"><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 18a2 2 0 1 0-4 0v-4h4Z"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/></svg>`,
+    image: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`,
+    file: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-500"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>`
+};
+
+export function openSecureFile(fileUrl, fileType, isDownloadedLocally = false) {
+    if (window.AppChannel) {
+        // Mobile App: Send to Flutter's native SandboxedViewer
+        window.AppChannel.postMessage(JSON.stringify({ 
+            action: 'open_sandboxed_file', 
+            path: fileUrl, 
+            type: fileType, // Must be 'pdf', 'image', or 'video'
+            isOffline: isDownloadedLocally 
+        }));
+    } else {
+        // Desktop Browser: Fallback to opening in a new tab
+        window.open(fileUrl, '_blank');
+    }
+}
+
+export const CloudFileManager = {
+    // Helper to strip project_emp_time_ and fix extensions
+    cleanName(filename, extension) {
+        let name = filename;
+        // Regex strips standard pattern: digits_digits_digits_
+        name = name.replace(/^\d+_\d+_\d+_/, '');
+
+        // Replace .enc with actual extension
+        if (name.endsWith('.enc')) {
+            name = name.slice(0, -4) + '.' + extension;
+        } else if (!name.endsWith('.' + extension)) {
+            name += '.' + extension;
+        }
+        return name;
+    },
+
+    renderList(containerId, rawFilesArray) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+
+        console.info(`[CloudFileManager] Rendering ${rawFilesArray.length} files:`, rawFilesArray);
+
+        // 1. Filter out ZIP files immediately
+        const files = rawFilesArray.filter(f => f.extension !== 'zip');
+
+        if (files.length === 0) {
+            container.innerHTML = '<p class="text-center text-sm text-gray-500 py-6 font-medium">No valid documents found.</p>';
+            return;
+        }
+
+        files.forEach(f => {
+            const isCloud = f.is_uploaded == 1 || f.deleted == 0;
+            const cleanName = this.cleanName(f.filename, f.extension);
+
+            // Choose Icon
+            let icon = Icons.file;
+            if (f.extension === 'pdf') icon = Icons.pdf;
+            if (['jpg', 'jpeg', 'png'].includes(f.extension)) icon = Icons.image;
+
+            const badge = isCloud 
+                ? `<span class="bg-green-100 text-green-700 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">view</span>`
+                : `<span class="bg-orange-100 text-orange-700 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">Local Server</span>`;
+
+            const li = document.createElement('li');
+            li.className = `bg-white border border-gray-200 p-4 rounded-xl flex items-center justify-between shadow-sm cursor-pointer transition-colors ${isCloud ? 'active:bg-blue-50' : 'active:bg-orange-50'}`;
+            li.innerHTML = `
+                <div class="flex items-center gap-3 overflow-hidden">
+                    ${icon}
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-bold text-gray-800 truncate">${cleanName}</p>
+                        <p class="text-xs text-gray-400 mt-0.5">${f.createdate}</p>
+                    </div>
+                </div>
+                <div id="badge-${f.file_sync_id}" class="flex-shrink-0 ml-3">
+                    ${badge}
+                </div>
+            `;
+
+            // 2. Attach Click Logic
+            li.onclick = () => this.handleFileClick(f, cleanName);
+            container.appendChild(li);
+        });
+    },
+
+    async handleFileClick(file, cleanName) {
+        // SCENARIO A: File is only on Local Server -> Request Sync
+        if (file.is_uploaded == 0 && file.deleted == 1) {
+            Toast.show("Requesting file from local server...", false);
+            const IndexAPI = new ServerTarget('Index');
+            const res = await IndexAPI.call('postRequestFileSync', { file_sync_id: file.file_sync_id });
+            
+            if (res) {
+                // Instantly update badge to show requested state
+                const badgeContainer = document.getElementById(`badge-${file.file_sync_id}`);
+                if (badgeContainer) {
+                    badgeContainer.innerHTML = `<span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">Syncing (~15m)</span>`;
+                }
+                Toast.show("Sync requested! Check back in 15 minutes.", false);
+            }
+            return;
+        }
+
+        // SCENARIO B: File is in Cloud -> Download, Decrypt, and Open Natively
+        Toast.show("Downloading and decrypting...", false);
+        try {
+            const blob = await ServerTarget.download({
+                file: file.filename,
+                path: '../Upload/' + file.parent,
+                encryption: true,
+                extension: file.extension
+            });
+            console.log(`[CloudFileManager] Downloaded blob for ${cleanName}:`, blob);
+            // Convert raw binary blob to Base64
+            const reader = new FileReader();
+            reader.readAsDataURL(blob);
+            reader.onloadend = () => {
+                const base64data = reader.result.split(',')[1];
+                
+                // Fire over bridge! Flutter's open_filex handles PDFs, Images, Excel natively
+                if (window.AppChannel) {
+                    window.AppChannel.postMessage(JSON.stringify({
+                        action: 'preview_pdf', 
+                        base64: base64data,
+                        filename: cleanName
+                    }));
+                } else {
+                    window.open(URL.createObjectURL(blob), '_blank');
+                }
+            };
+        } catch(e) {
+            console.error("Download Error:", e);
+            Toast.show("Error fetching secure file.", true);
+        }
+    }
+};
+
+============================================================
+FILE: .\components\debugger.js
+============================================================
+
+// components/debugger.js
+import { CONFIG } from '../core/config.js';
+
+export const Debugger = {
+  init() {
+    if (!CONFIG.DEBUG_MODE) return;
+
+    // THE FIX: Inject directly into the body without a wrapper div that breaks Flexbox
+    document.body.insertAdjacentHTML('beforeend', `
+      <!-- Floating Trigger Button -->
+      <button id="debug-trigger" class="fixed bottom-24 right-4 w-12 h-12 bg-gray-800/80 backdrop-blur text-white rounded-full shadow-2xl z-[9998] flex items-center justify-center active:scale-95 transition-transform border border-gray-600">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c-2 .2-3.5 1.9-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>
+      </button>
+
+      <!-- The Console Panel -->
+      <div id="debug-panel" class="fixed inset-x-0 bottom-0 h-[50vh] bg-gray-900/95 backdrop-blur-md z-[9999] hidden flex-col shadow-[0_-10px_40px_rgba(0,0,0,0.3)] border-t border-gray-700">
+        <div class="flex items-center justify-between px-4 py-2 bg-gray-950 border-b border-gray-800">
+            <span class="text-xs font-bold text-gray-400 tracking-wider">SYSTEM CONSOLE</span>
+            <div class="flex gap-4">
+                <button id="debug-clear" class="text-xs text-gray-500 hover:text-white uppercase font-bold">Clear</button>
+                <button id="debug-close" class="text-xs text-gray-500 hover:text-white uppercase font-bold">Close</button>
+            </div>
+        </div>
+        <div id="debug-logs" class="flex-1 overflow-y-auto p-3 space-y-2 font-mono text-[11px] leading-relaxed"></div>
+      </div>
+    `);
+
+    const trigger = document.getElementById('debug-trigger');
+    const panel = document.getElementById('debug-panel');
+    const logsContainer = document.getElementById('debug-logs');
+
+    // UI Toggles
+    trigger.onclick = () => { 
+        panel.classList.toggle('hidden'); 
+        panel.classList.toggle('flex'); 
+    };
+    document.getElementById('debug-close').onclick = () => { 
+        panel.classList.add('hidden'); 
+        panel.classList.remove('flex'); 
+    };
+    document.getElementById('debug-clear').onclick = () => { 
+        logsContainer.innerHTML = ''; 
+    };
+
+    // Formatter for Objects/Arrays using native HTML collapsibles
+    const formatArg = (arg) => {
+      if (typeof arg === 'object' && arg !== null) {
+        try {
+          const isArray = Array.isArray(arg);
+          const label = isArray ? `Array(${arg.length})` : `Object { ... }`;
+          const jsonStr = JSON.stringify(arg, null, 2);
+          
+          return `
+            <details class="mt-1 w-full">
+              <summary class="cursor-pointer text-blue-400 hover:text-blue-300 font-bold select-none inline-block">${label}</summary>
+              <pre class="bg-gray-950 p-2 rounded mt-1 overflow-x-auto text-blue-300 border border-gray-800">${jsonStr}</pre>
+            </details>
+          `;
+        } catch (e) {
+          return `<span class="text-blue-300">[Circular Object]</span>`;
+        }
+      }
+      return arg;
+    };
+
+    // UI Appender
+    const printToScreen = (type, args) => {
+      const row = document.createElement('div');
+      let colorClass = 'text-gray-300';
+      let icon = '>';
+
+      if (type === 'warn') { colorClass = 'text-yellow-400'; icon = 'âš '; }
+      if (type === 'error') { colorClass = 'text-red-400'; icon = 'âœ–'; }
+      if (type === 'info') { colorClass = 'text-cyan-400'; icon = 'â„¹'; }
+
+      const content = Array.from(args).map(formatArg).join(' ');
+      
+      row.className = `flex gap-2 items-start border-b border-gray-800/50 pb-2 ${colorClass}`;
+      row.innerHTML = `<span class="opacity-50 select-none">${icon}</span> <div class="flex-1 break-words">${content}</div>`;
+      
+      logsContainer.appendChild(row);
+      logsContainer.scrollTop = logsContainer.scrollHeight; 
+    };
+
+    // Override Native Console Methods
+    const methods = ['log', 'warn', 'error', 'info'];
+    methods.forEach(method => {
+      const original = console[method];
+      console[method] = (...args) => {
+        original.apply(console, args);
+        printToScreen(method, args);
+      };
+    });
+
+    // Catch Global Unhandled Errors
+    window.onerror = (message, source, lineno, colno, error) => {
+      console.error(`Global Error: ${message}`, { source, line: lineno });
+      return false; 
+    };
+
+    // Catch Unhandled Promise Rejections (e.g., failed fetch requests)
+    window.onunhandledrejection = (event) => {
+      console.error(`Unhandled Promise:`, event.reason);
+    };
+
+    console.info("Debugger Initialized. Ready to catch logs.");
+  }
+};
+
+============================================================
+FILE: .\components\logo.js
+============================================================
+
+// components/logo.js
+
+export const FILogo = (className = "w-24 h-auto") => `
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1169 515" class="${className} fi-logo-svg">
+    <path class="fi-logo-path" fill="#26A672" d="M58.5108 21.7526C67.9837 21.2624 79.5153 21.5495 89.2015 21.552L143.015 21.5716L307.175 21.5665L812.006 21.5613L1055.34 21.5662L1116.16 21.5282C1124.17 21.5194 1134.05 21.2488 1142.1 21.8787C1143.45 21.9845 1144.55 23.2983 1145.28 24.4057C1146.02 27.8622 1145.52 31.2049 1141.22 31.4478C1133.66 31.8751 1125.92 31.659 1118.33 31.6502L1068.8 31.6054C1052.75 31.5972 1031.05 30.3539 1016.01 34.5812C994.876 40.5199 978.545 62.2303 978.191 84.0445C977.92 100.766 977.906 116.647 977.919 132.995L977.934 222.967L977.909 351.785L977.866 396.898C977.853 409.565 976.854 430.691 980.468 442.18C983.157 450.694 987.905 458.412 994.293 464.649C1014.12 483.998 1037.64 479.693 1063.93 479.692C1082.96 479.774 1101.99 479.76 1121.03 479.651C1126.74 479.609 1132.62 479.558 1138.28 479.707C1148.87 479.985 1148.1 489.718 1137.98 490.048C1133.34 490.2 1128.55 490.112 1123.89 490.065C1115.72 489.95 1107.56 489.915 1099.4 489.958L1011.04 489.97L725.331 489.972L682.781 490.015C673.473 490.103 664.097 490.334 654.827 489.804C652.428 489.667 649.789 487.369 650.081 485.186C651.293 476.122 670.873 480.9 678.087 478.261C688.463 474.465 695.058 471.542 702.753 463.439C709.363 456.725 715.492 446.81 716.831 437.308C718.778 423.493 718.073 408.321 718.073 394.324L718.058 324.892C718.027 245.182 718.208 165.446 717.848 85.7397C717.762 66.7352 707.246 48.5964 690.662 39.2872C675.849 30.9722 658.736 31.5075 642.257 31.7062L642.238 75.0804L642.321 488.507C636.703 488.169 631.749 488.279 626.138 488.383L626.135 361.708C626.133 333.527 626.564 305.681 625.014 277.575C619.105 170.411 559.185 54.5979 444.893 34.2939C440.247 33.4685 435.558 32.9956 430.943 31.9309L430.97 192.998L546.297 192.963L546.282 479.702C553.477 479.709 592.475 478.313 595.911 481.434C597.203 482.608 597.505 484.109 597.554 485.772C596.356 489.07 592.326 490.006 589.144 490.056C579.325 490.208 569.485 489.952 559.658 489.946C536.366 489.834 513.074 489.894 489.783 490.127C459.524 490.623 427.007 489.965 396.47 489.96L181.8 489.975L90.0862 489.918C81.1273 489.872 71.9848 490.295 63.0419 489.962C60.2909 489.859 57.5567 488.998 56.0232 486.563C55.5715 484.566 55.852 484.173 56.689 482.278C60.2229 478.38 78.4757 479.648 84.0486 479.655L134.171 479.71C162.526 479.735 187.656 482.25 205.617 454.974C210.285 447.775 213.12 439.543 213.877 430.996C214.407 424.675 214.141 414.937 214.142 408.402L214.144 369.583L214.133 245.157L214.121 133.484C214.13 120.284 215 85.1407 212.627 73.9139C210.742 65.305 206.693 57.3191 200.863 50.7109C181.352 28.4098 153.937 31.5482 126.918 31.5968L74.7314 31.6821C73.2302 31.6839 70.3511 31.5063 68.9678 31.6843C62.6583 32.4965 50.2781 31.1897 58.5108 21.7526ZM196 479.853C222.502 479.303 250.135 479.684 276.703 479.684L421.536 479.695C430.365 479.703 440.179 479.496 448.926 479.784C415.673 455.831 420.058 430.708 420.067 394.547L420.088 314.928L420.098 31.6322L255.914 31.6108L213.472 31.6909C210.499 31.6991 197.348 31.938 195.244 31.5362C209.232 41.5686 221.032 55.8138 223.982 73.3274C226.315 87.1729 224.988 111.19 224.989 125.936L224.979 229.915L224.992 366.693L224.993 407.901C224.993 417.073 225.552 427.837 224.263 436.828C221.698 454.722 210.444 469.837 196 479.853ZM740.482 213.314C740.594 229.692 740.619 246.07 740.557 262.448L775.671 262.483C781.178 262.475 790.112 262.182 795.408 262.606L740.482 213.314ZM955.306 213.506L920.858 244.422C915.007 249.672 906.968 256.477 901.594 262.008L901.639 262.592C919.361 262.241 937.669 262.475 955.434 262.488C955.278 247.798 956.037 227.624 955.306 213.506ZM430.95 208.316L430.955 365.065L430.893 407.224C430.881 415.839 430.443 427.958 431.934 436.087C433.949 446.623 439.066 456.317 446.628 463.923C461.274 478.675 477.675 479.757 496.891 479.751L536.103 479.657L536.077 403.166C536.078 365.302 537.134 330.103 525.314 293.492C509.691 245.1 481.864 217.451 430.95 208.316ZM843.11 32.1486C785.348 34.8305 740.72 83.8836 743.479 141.658C746.239 199.432 795.34 244.006 853.095 241.166C910.739 238.333 955.196 189.334 952.441 131.671C949.687 74.0076 900.762 29.4719 843.11 32.1486Z"/>
+  </svg>
+`;
+
+============================================================
+FILE: .\components\media-uploader.js
+============================================================
+
+// components/media-uploader.js
+
+const Icons = {
+    upload: `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500 mb-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>`,
+    trash: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>`
+};
+
+export const MediaUploader = {
+  render(id, label) {
+    return `
+      <div id="media-uploader-${id}" class="space-y-4">
+        <label class="block text-sm font-bold text-gray-700 ml-1">${label}</label>
+        
+        <input type="file" id="file-input-${id}" accept="image/*" multiple class="hidden">
+        <div id="trigger-${id}" class="w-full border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/50 flex flex-col items-center justify-center p-8 text-center cursor-pointer active:bg-blue-100 transition-colors">
+            ${Icons.upload}
+            <p class="text-sm font-bold text-blue-900">Tap to attach photos</p>
+        </div>
+
+        <ul id="list-${id}" class="space-y-3"></ul>
+      </div>
+    `;
+  },
+
+  init(id) {
+    const input = document.getElementById(`file-input-${id}`);
+    const trigger = document.getElementById(`trigger-${id}`);
+    const list = document.getElementById(`list-${id}`);
+    let filesState = [];
+
+    const optimizeImage = (file, maxSize = 1200) => {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (e) => {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = () => {
+                    let w = img.width, h = img.height;
+                    if (w > h && w > maxSize) { h = Math.round(h * (maxSize / w)); w = maxSize; } 
+                    else if (h >= w && h > maxSize) { w = Math.round(w * (maxSize / h)); h = maxSize; }
+                    
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    resolve({ base64: canvas.toDataURL('image/jpeg', 0.85), width: w, height: h, originalName: file.name });
+                };
+            };
+        });
+    };
+
+    const renderList = () => {
+        list.innerHTML = '';
+        filesState.forEach((item, index) => {
+            const li = document.createElement('li');
+            li.className = 'bg-white border border-gray-200 p-3 rounded-xl shadow-sm flex flex-col gap-2 relative';
+            li.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <img src="${item.base64}" class="w-14 h-14 object-cover rounded-lg border border-gray-100">
+                    <div class="flex-1 min-w-0">
+                        <input type="text" class="rename-input w-full text-sm font-bold text-gray-800 bg-transparent border-b border-transparent focus:border-blue-500 focus:outline-none mb-1" value="${item.customName}" placeholder="Filename">
+                        <input type="text" class="desc-input w-full text-xs text-gray-500 bg-gray-50 p-1.5 rounded" value="${item.description}" placeholder="Add a description/note...">
+                    </div>
+                    <button class="delete-btn p-2 text-red-500 bg-red-50 rounded-lg active:bg-red-100">${Icons.trash}</button>
+                </div>
+            `;
+            
+            // Listeners for inputs
+            li.querySelector('.rename-input').addEventListener('input', e => item.customName = e.target.value);
+            li.querySelector('.desc-input').addEventListener('input', e => item.description = e.target.value);
+            li.querySelector('.delete-btn').addEventListener('click', () => {
+                filesState.splice(index, 1);
+                renderList();
+            });
+
+            list.appendChild(li);
+        });
+    };
+
+    trigger.addEventListener('click', () => input.click());
+    input.addEventListener('change', async (e) => {
+        const newFiles = Array.from(e.target.files);
+        for (const file of newFiles) {
+            const opt = await optimizeImage(file);
+            filesState.push({ ...opt, customName: opt.originalName, description: '' });
+        }
+        input.value = '';
+        renderList();
+    });
+
+    return { getFiles: () => filesState, clear: () => { filesState = []; renderList(); } };
+  }
+};
+
+============================================================
+FILE: .\components\search-select.js
+============================================================
+
+// components/search-select.js
+
+export const SearchSelect = {
+  render(id, label, placeholder) {
+    return `
+      <div class="relative search-select-container" id="container-${id}">
+        <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">${label}</label>
+        
+        <!-- Selected Items (Chips) -->
+        <div id="chips-${id}" class="flex flex-wrap gap-2 mb-2 hidden"></div>
+        
+        <!-- Search Input -->
+        <input type="text" id="input-${id}" placeholder="${placeholder}" autocomplete="off"
+          class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all font-medium">
+        
+        <!-- Dropdown Menu -->
+        <ul id="dropdown-${id}" class="absolute z-50 w-full bg-white border border-gray-100 shadow-xl rounded-xl mt-1 max-h-60 overflow-y-auto hidden">
+        </ul>
+      </div>
+    `;
+  },
+
+  init(id, isMulti, fetchFunction) {
+    const input = document.getElementById(`input-${id}`);
+    const dropdown = document.getElementById(`dropdown-${id}`);
+    const chipsContainer = document.getElementById(`chips-${id}`);
+    
+    let allData = [];
+    let selectedItems = [];
+
+    // The fetchFunction should return a Promise resolving to [{id: '1', text: 'Name'}, ...]
+    const loadData = async () => {
+        if (allData.length === 0) allData = await fetchFunction();
+    };
+
+    const renderDropdown = (query) => {
+        dropdown.innerHTML = '';
+        if (query.length < 3) {
+            dropdown.classList.add('hidden');
+            return;
+        }
+
+        const filtered = allData.filter(item => 
+            item.text.toLowerCase().includes(query.toLowerCase()) && 
+            !selectedItems.some(sel => sel.id === item.id)
+        );
+
+        if (filtered.length === 0) {
+            dropdown.innerHTML = `<li class="p-3 text-sm text-gray-500 text-center">No results found</li>`;
+        } else {
+            filtered.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'p-3 hover:bg-blue-50 cursor-pointer text-sm font-medium border-b border-gray-50 last:border-0';
+                li.innerText = item.text;
+                li.onclick = () => selectItem(item);
+                dropdown.appendChild(li);
+            });
+        }
+        dropdown.classList.remove('hidden');
+    };
+
+    const renderChips = () => {
+        chipsContainer.innerHTML = '';
+        if (selectedItems.length > 0) {
+            chipsContainer.classList.remove('hidden');
+            selectedItems.forEach(item => {
+                const chip = document.createElement('div');
+                chip.className = 'bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-2';
+                chip.innerHTML = `
+                    ${item.text} 
+                    <span class="cursor-pointer text-blue-500 hover:text-blue-900 text-lg leading-none">&times;</span>
+                `;
+                chip.querySelector('span').onclick = () => {
+                    selectedItems = selectedItems.filter(s => s.id !== item.id);
+                    renderChips();
+                };
+                chipsContainer.appendChild(chip);
+            });
+        } else {
+            chipsContainer.classList.add('hidden');
+        }
+    };
+
+    const selectItem = (item) => {
+        if (isMulti) {
+            selectedItems.push(item);
+            input.value = '';
+        } else {
+            selectedItems = [item];
+            input.value = item.text;
+        }
+        dropdown.classList.add('hidden');
+        renderChips();
+    };
+
+    input.addEventListener('focus', async () => { await loadData(); });
+    input.addEventListener('input', (e) => {
+        if (!isMulti && selectedItems.length > 0) selectedItems = []; // Clear single select on type
+        renderDropdown(e.target.value);
+    });
+
+    // Hide dropdown when clicking outside AND fix memory leak
+    const outsideClickListener = (e) => {
+        const container = document.getElementById(`container-${id}`);
+        if (!container) {
+            document.removeEventListener('click', outsideClickListener);
+            return;
+        }
+        if (!container.contains(e.target)) {
+            dropdown.classList.add('hidden');
+        }
+    };
+
+    document.addEventListener('click', outsideClickListener);
+
+    return {
+        getSelected: () => selectedItems
+    };
+  }
+};
+
+============================================================
+FILE: .\components\toast.js
+============================================================
+
+// components/toast.js
+
+export const Toast = {
+  container: null,
+
+  init() {
+    if (!document.getElementById('toast-container')) {
+      this.container = document.createElement('div');
+      this.container.id = 'toast-container';
+      this.container.className = 'fixed top-4 left-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none';
+      document.body.appendChild(this.container);
+    } else {
+      this.container = document.getElementById('toast-container');
+    }
+  },
+
+  show(message, isError = true, debugInfo = null) {
+    if (!this.container) this.init();
+
+    const toast = document.createElement('div');
+    const bgColor = isError ? 'bg-red-500' : 'bg-green-500';
+    
+    // Added 'cursor-pointer', a small 'âœ•' icon hint, and a transition for smooth removal
+    let innerHTML = `
+      <div class="pointer-events-auto flex w-full flex-col shadow-lg rounded-lg p-4 text-white ${bgColor} animate-[fadeUp_0.3s_ease] cursor-pointer transition-all duration-300 ease-in-out select-none">
+        <div class="flex items-start gap-2">
+          <span class="text-xl leading-none">${isError ? 'âš ï¸' : 'âœ…'}</span>
+          <span class="font-semibold text-sm leading-tight flex-1">${message}</span>
+          <span class="text-white/50 text-xs ml-2 mt-1">âœ•</span>
+        </div>
+    `;
+
+    // Added onclick="event.stopPropagation()" so clicking inside the debug box to scroll doesn't close the toast
+    if (debugInfo) {
+      const safeDebugStr = typeof debugInfo === 'object' ? JSON.stringify(debugInfo, null, 2) : String(debugInfo);
+      innerHTML += `
+        <div class="mt-3 bg-black/20 rounded p-2 text-xs font-mono overflow-x-auto max-h-32 overflow-y-auto" onclick="event.stopPropagation()">
+          <pre>${safeDebugStr}</pre>
+        </div>
+      `;
+    }
+
+    innerHTML += `</div>`;
+    toast.innerHTML = innerHTML;
+
+    // Get the inner card element to apply animations and listeners
+    const toastCard = toast.firstElementChild;
+    this.container.appendChild(toast);
+
+    let isDismissed = false;
+
+    // --- 1. The Dismiss Logic ---
+    const dismissToast = (direction = 'up') => {
+      if (isDismissed) return;
+      isDismissed = true;
+      
+      // Animate out based on how it was dismissed
+      if (direction === 'right') {
+        toastCard.style.transform = 'translateX(100%)';
+      } else if (direction === 'left') {
+        toastCard.style.transform = 'translateX(-100%)';
+      } else {
+        toastCard.style.transform = 'translateY(-20px)'; // Default for tap/timeout
+      }
+      
+      toastCard.style.opacity = '0';
+      
+      // Wait for the CSS transition to finish before removing from DOM
+      setTimeout(() => toast.remove(), 300); 
+    };
+
+    // --- 2. Tap to Dismiss ---
+    toastCard.addEventListener('click', () => dismissToast('up'));
+
+    // --- 3. Swipe to Dismiss (Mobile Touch Events) ---
+    let startX = 0;
+    
+    toastCard.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+    }, { passive: true });
+
+    toastCard.addEventListener('touchmove', (e) => {
+      if (isDismissed) return;
+      
+      const currentX = e.touches[0].clientX;
+      const diffX = currentX - startX;
+      
+      // If the user swipes more than 50 pixels left or right, trigger dismiss
+      if (Math.abs(diffX) > 50) {
+        dismissToast(diffX > 0 ? 'right' : 'left');
+      }
+    }, { passive: true });
+
+    // --- 4. Auto-remove after timeout (Fallback) ---
+    const timeout = debugInfo ? 10000 : 4000;
+    setTimeout(() => dismissToast('up'), timeout);
+  }
+};
+
+============================================================
+FILE: .\core\api.js
+============================================================
+
+// core/api.js
+import { Toast } from '../components/toast.js';
+import { CONFIG } from './config.js'; // Wiring in the config!
+
+export const API = {
+  async request(endpoint, options = {}) {
+    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    
+    // Dynamic URL from our config file
+    const url = `${CONFIG.BASE_URL}${cleanEndpoint}`;
+    
+    const isFormData = options.body instanceof FormData;
+    
+    const headers = {
+      'Accept': 'application/json',
+      ...options.headers
+    };
+
+    if (!isFormData && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    if (isFormData) {
+      delete headers['Content-Type'];
+    }
+    
+    try {
+      const response = await fetch(url, {
+        credentials: 'include',
+        headers: headers,
+        ...options,
+      });
+
+      const rawText = await response.text();
+      let json;
+
+      try {
+        json = JSON.parse(rawText);
+      } catch (parseError) {
+        console.error(`[API Parse Error] ${cleanEndpoint}`, rawText);
+        const safeHtml = rawText.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        Toast.show("Server Error: Invalid Response format.", true, safeHtml.substring(0, 200) + "...");
+        return null; 
+      }
+
+      // THE FIX: Only log success if we explicitly ask for it
+      if (response.ok && CONFIG.LOG_NETWORK) {
+          console.info(`[API Success] ${cleanEndpoint}:`, json); 
+      }
+
+      if (!response.ok) {
+        const errorMsg = json.message || `HTTP Error ${response.status}`;
+        console.error(`[API HTTP Error] ${cleanEndpoint}`, json);
+        Toast.show(errorMsg, true, json.debug || json);
+        return null;
+      }
+
+      if (json.status === 'error' || json.status === 'failed' || json.status === 'expired') {
+        const errorMessage = json.message || json.error || "An error occurred";
+        console.error(`[API Logic Error] ${cleanEndpoint}`, json); 
+        Toast.show(errorMessage, true, json.debug || json);
+        return null; 
+      }
+
+      return json.data !== undefined ? json.data : json;
+
+    } catch (networkError) {
+      // CATCH: No internet, or CORS block
+      console.error(`[API Network Error] ${cleanEndpoint}`, networkError);
+      Toast.show("Network connection failed. Please check your internet.", true, networkError.message);
+      return null;
+    }
+  },
+
+  async download(endpoint, options = {}) {
+    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const url = `${CONFIG.BASE_URL}${cleanEndpoint}`;
+
+    const response = await fetch(url, {
+        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        },
+        ...options
+    });
+    console.log(`[API Download] ${cleanEndpoint} - Status: ${response.status}`);
+    console.log('[API Download]', response);
+    if (!response.ok) {
+        throw new Error(`File not found (${response.status})`);
+    }
+
+    return response.blob();
+  },
+
+  get(endpoint) { 
+    return this.request(endpoint, { method: 'GET' }); 
+  },
+  
+  post(endpoint, bodyData) { 
+    return this.request(endpoint, { method: 'POST', body: JSON.stringify(bodyData) }); 
+  },
+
+  postDownload(endpoint, bodyData) {
+    return this.download(endpoint, { method: 'POST', body: JSON.stringify(bodyData) });
+  },
+
+  postFormData(endpoint, formData) {
+    return this.request(endpoint, {
+      method: 'POST',
+      body: formData
+    });
+  }
+};
+
+============================================================
+FILE: .\core\bridge.js
+============================================================
+
+// Centralized helper for Flutter <-> JS communication
+export const NativeBridge = {
+  send: (action, payload = {}) => {
+    if (window.AppChannel) {
+      const message = JSON.stringify({ action, payload });
+      window.AppChannel.postMessage(message);
+      console.log(`[Bridge] Sent:`, action);
+    } else {
+      console.warn(`[Bridge Missing] Attempted to send:`, action, payload);
+    }
+  }
+};
+
+
+============================================================
+FILE: .\core\config.js
+============================================================
+
+// core/config.js
+
+export const CONFIG = {
+  // 'dev' for local testing, 'prod' for live app
+  ENV: 'dev', 
+  
+  // Set to true to show the floating on-screen console
+  DEBUG_MODE: true, 
+
+  // Set to true only when you want to see successful API calls
+  LOG_NETWORK: false,
+
+  // URL configurations
+  URLS: {
+    dev: 'https://ferrites-india.com', // Update this to your local PHP path if needed
+    prod: 'https://ferrites-india.com'
+  },
+
+  get BASE_URL() {
+    return this.ENV === 'dev' ? this.URLS.dev : this.URLS.prod;
+  }
+};
+
+============================================================
+FILE: .\core\router.js
+============================================================
+
+// core/router.js
+export class Router {
+  constructor(routes) {
+    this.routes = routes;
+    this.isAtRoot = true;
+    this.contentDiv = document.getElementById('app-content');
+  }
+
+  init() {
+    window.addEventListener('popstate', (e) => {
+      const path = e.state?.path || 'login';
+      this.isAtRoot = (path === 'projects');
+      this.renderView(path);
+    });
+    
+    // Read the current URL hash, default to login if empty
+    const initialPath = window.location.hash.replace('#', '') || 'login';
+    history.replaceState({ path: initialPath }, "", "#" + initialPath);
+    this.isAtRoot = (initialPath === 'projects');
+    this.renderView(initialPath);
+  }
+
+  navigate(path) {
+    const currentPath = window.location.hash.replace('#', '') || 'login';
+    if (currentPath === path) return;
+
+    if (path === 'projects') {
+      if (!this.isAtRoot) history.back();
+    } else {
+      if (this.isAtRoot) {
+        history.pushState({ path }, "", "#" + path);
+        this.isAtRoot = false;
+      } else {
+        history.replaceState({ path }, "", "#" + path);
+      }
+      this.renderView(path);
+    }
+  }
+
+  // NEW: Used specifically for Login -> Projects to wipe the history stack
+  navigateReplaceRoot(path) {
+    history.replaceState({ path }, "", "#" + path);
+    this.isAtRoot = true;
+    this.renderView(path);
+  }
+
+  navigateDeep(path) {
+    history.pushState({ path }, "", "#" + path);
+    this.isAtRoot = false;
+    this.renderView(path);
+  }
+
+  renderView(path) {
+    const view = this.routes[path];
+    if (view) {
+      this.contentDiv.innerHTML = `<div class="animate-fade-up">${view.render()}</div>`;
+      if (view.init) view.init(this);
+      this.updateActiveTab(path);
+    } else {
+      this.contentDiv.innerHTML = `<h2>404 - Module Not Found</h2>`;
+    }
+  }
+
+  updateActiveTab(path) {
+    // Intentionally left blank for now
+  }
+}
+
+============================================================
+FILE: .\core\server.js
+============================================================
+
+// core/server.js
+import { API } from './api.js';
+
+const SERVER_URL = '/FIProjScripts/Dev/scripts/URLServerConnect.php';
+
+// core/server.js (Update these two classes)
+
+export class ServerTarget {
+  constructor(targetpage) {
+    this.targetpage = targetpage;
+  }
+
+  async call(funCall, params = {}) {
+    const payload = {
+      targetpage: this.targetpage,
+      funCall: funCall,
+      params: params
+      // Removed session_var: let PHP handle it via cookies!
+    };
+    return await API.post(SERVER_URL, payload);
+  }
+
+  async callLegacy(funCall, extraData = {}) {
+    const payload = {
+      targetpage: this.targetpage,
+      funCall: funCall,
+      ...extraData
+    };
+    return await API.post(SERVER_URL, payload);
+  }
+
+  batch() {
+    return new BatchBuilder(this.targetpage);
+  }
+
+  // 3. FILE UPLOADS
+  // Added 'encryption = false' to the arguments
+  async upload(formData, path = '../Upload/Data', dbentry = false, encryption = false) {
+    formData.append('targetpage', this.targetpage);
+    formData.append('path', path);
+    formData.append('dbentry', dbentry);
+    formData.append('encryption', encryption); // Now dynamic!
+    formData.append('timestamp', new Date().getTime());
+    
+    if (!formData.has('funCall')) {
+      formData.append('funCall', 'FileUpload'); 
+    }
+
+    return await API.postFormData(SERVER_URL, formData);
+  }
+
+  static download(params = {}) {
+      return API.postDownload(SERVER_URL, {
+          targetpage: "Index",
+          funCall: "FileDownload",
+          ...params
+      });
+  }
+}
+
+class BatchBuilder {
+  constructor(targetpage) {
+    this.targetpage = targetpage;
+    this.calls = [];
+  }
+
+  // âœ… FIX: Changed 'funCall' to 'fun' to match your Customer.php exactly
+  add(id, fun, params = {}) {
+    this.calls.push({ id, fun, params });
+    return this; 
+  }
+
+  async execute() {
+    const payload = {
+      targetpage: this.targetpage,
+      calls: this.calls
+    };
+    return await API.post(SERVER_URL, payload);
+  }
+}
+
+============================================================
+FILE: .\modules\attendance\attendance.view.js
+============================================================
+
+// modules/attendance/attendance.view.js
+import { ServerTarget } from '../../core/server.js';
+import { Toast } from '../../components/toast.js';
+
+const Icons = {
+  menu: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`,
+  in: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>`,
+  out: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`
+};
+
+export default {
+  render() {
+    return `
+      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-40 shadow-sm">
+        <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">
+          ${Icons.menu}
+        </button>
+        <h1 class="text-xl font-extrabold text-gray-900">Attendance</h1>
+      </header>
+
+      <div class="flex flex-col justify-center px-5 py-8 animate-fade-up">
+        
+        <!-- Live Clock -->
+        <div class="text-center mb-8">
+            <h2 id="live-time" class="text-5xl font-black text-blue-600 tracking-tight mb-2">--:--</h2>
+            <p id="live-date" class="text-gray-500 font-bold uppercase tracking-wider text-sm">Loading date...</p>
+        </div>
+
+        <!-- NEW: Hours Logged Counter -->
+        <div id="logged-hours-container" class="hidden text-center mb-10 bg-green-50 rounded-3xl p-5 border border-green-100">
+            <p class="text-xs font-extrabold text-green-600 uppercase tracking-wider">Time Logged Today</p>
+            <h3 id="logged-hours-text" class="text-4xl font-black text-green-700 mt-1">0h 0m</h3>
+            <p id="lunch-deduction-note" class="text-xs text-orange-600 font-bold mt-2 hidden bg-orange-100/50 inline-block px-3 py-1 rounded-full">
+                -30m lunch break deducted
+            </p>
+        </div>
+
+        <!-- Punch Actions -->
+        <div class="space-y-4">
+            <button id="mark-in-btn" disabled class="w-full bg-green-500 active:bg-green-600 disabled:bg-gray-300 disabled:opacity-60 disabled:shadow-none text-white font-bold py-5 rounded-2xl shadow-lg shadow-green-500/30 transition-all flex items-center justify-center gap-3 text-lg">
+                ${Icons.in} Mark IN
+            </button>
+            
+            <button id="mark-out-btn" disabled class="w-full bg-orange-500 active:bg-orange-600 disabled:bg-gray-300 disabled:opacity-60 disabled:shadow-none text-white font-bold py-5 rounded-2xl shadow-lg shadow-orange-500/30 transition-all flex items-center justify-center gap-3 text-lg">
+                ${Icons.out} Mark OUT
+            </button>
+        </div>
+        
+        <p class="text-center text-xs text-gray-400 mt-8 font-medium px-4 leading-relaxed">
+            Your GPS location is securely recorded with every punch. Ensure you are on-site before marking attendance.
+        </p>
+
+      </div>
+    `;
+  },
+  
+  async init(router) {
+    document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
+
+    const markInBtn = document.getElementById('mark-in-btn');
+    const markOutBtn = document.getElementById('mark-out-btn');
+    const hoursContainer = document.getElementById('logged-hours-container');
+    const hoursText = document.getElementById('logged-hours-text');
+    const lunchNote = document.getElementById('lunch-deduction-note');
+
+    let inTimeDateObj = null;
+
+    // ==========================================
+    // 1. FETCH TODAY'S ATTENDANCE STATE
+    // ==========================================
+    const fetchTodayState = async () => {
+        const IndexAPI = new ServerTarget('Index');
+        const state = await IndexAPI.call('getTodayAttendance');
+        
+        // Check if there is a valid in_time that doesn't contain '00:00:00'
+        if (state && state.in_time && !state.in_time.includes('00:00:00')) {
+            // Found IN punch -> Disable IN, Enable OUT
+            markInBtn.disabled = true;
+            markOutBtn.disabled = false;
+            
+            // Safari safely parse MySQL datetime ("YYYY-MM-DD HH:MM:SS" -> "YYYY/MM/DD HH:MM:SS")
+            inTimeDateObj = new Date(state.in_time.replace(/-/g, '/'));
+            hoursContainer.classList.remove('hidden');
+        } else {
+            // No IN punch -> Enable IN, Disable OUT
+            markInBtn.disabled = false;
+            markOutBtn.disabled = true;
+            
+            inTimeDateObj = null;
+            hoursContainer.classList.add('hidden');
+        }
+    };
+
+    // Initialize state immediately
+    await fetchTodayState();
+
+    // ==========================================
+    // 2. LIVE CLOCK & HOURS CALCULATOR LOGIC
+    // ==========================================
+    const updateClock = () => {
+        const now = new Date();
+        document.getElementById('live-time').innerText = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('live-date').innerText = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        // Update Logged Hours if punched IN
+        if (inTimeDateObj) {
+            let diffMins = Math.floor((now - inTimeDateObj) / 60000);
+            if (diffMins < 0) diffMins = 0;
+
+            const dayName = now.toLocaleDateString('en-US', { weekday: 'long' });
+            
+            // Mimic backend logic: deduct 30 mins if duration > 240 mins AND it's not Saturday
+            if (dayName !== 'Saturday' && diffMins > 240) {
+                diffMins -= 30;
+                lunchNote.classList.remove('hidden');
+            } else {
+                lunchNote.classList.add('hidden');
+            }
+
+            const hrs = Math.floor(diffMins / 60);
+            const mins = diffMins % 60;
+            hoursText.innerText = `${hrs}h ${mins}m`;
+        }
+    };
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ==========================================
+    // 3. NATIVE GPS & SUBMISSION ENGINE
+    // ==========================================
+    const getGPS = () => new Promise((resolve, reject) => {
+        window.receiveNativeLocation = (lat, lon) => resolve({lat, lon});
+        window.receiveNativeLocationError = (err) => reject(err);
+        
+        if (window.AppChannel) {
+            window.AppChannel.postMessage(JSON.stringify({ action: 'get_location' }));
+        } else {
+            resolve({ lat: 18.6298, lon: 73.7997 }); // Fallback
+        }
+    });
+
+    const formatLegacyDate = (dateObj) => {
+        const pad = (n) => n.toString().padStart(2, '0');
+        const Y = dateObj.getFullYear(), M = pad(dateObj.getMonth() + 1), D = pad(dateObj.getDate());
+        const h = pad(dateObj.getHours()), m = pad(dateObj.getMinutes()), s = pad(dateObj.getSeconds());
+        
+        const dateOnly = `${Y}-${M}-${D}`;
+        const timeOnly = `${h}:${m}:${s}`;
+        
+        return {
+            dateStr: `${dateOnly} 00:00:00.000000`, 
+            timeStr: `${dateOnly} ${timeOnly}.000000`,
+            zeroStr: `${dateOnly} 00:00:00.000000`
+        };
+    };
+
+    const submitPunch = async (type) => {
+        const empId = localStorage.getItem('emp_id');
+        if (!empId) return Toast.show("Employee ID not found. Please log in again.", true);
+
+        const btn = type === 'in' ? markInBtn : markOutBtn;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = `<span class="animate-pulse">Acquiring GPS...</span>`;
+        btn.disabled = true;
+
+        try {
+            const coords = await getGPS();
+            btn.innerHTML = `<span class="animate-pulse">Syncing...</span>`;
+
+            const now = new Date();
+            const fmt = formatLegacyDate(now);
+
+            const payloadArray = [{
+                Card_Number: empId,
+                Att_month: { date: fmt.dateStr },
+                Tot_Min: 0,
+                In_Time: { date: type === 'in' ? fmt.timeStr : fmt.zeroStr },
+                Out_Time: { date: type === 'out' ? fmt.timeStr : fmt.zeroStr },
+                latitude: coords.lat,
+                longitude: coords.lon
+            }];
+
+            const IndexAPI = new ServerTarget('Index');
+            const response = await IndexAPI.callLegacy('postPunchData', {
+                payload: JSON.stringify(payloadArray)
+            });
+
+            if (response && response.status === 'success') {
+                Toast.show(`Successfully marked ${type.toUpperCase()}!`, false);
+                // Refresh the UI state after a successful punch
+                await fetchTodayState();
+                updateClock();
+            } else {
+                Toast.show("Failed to record attendance.", true);
+            }
+        } catch (error) {
+            Toast.show("GPS Error: Could not locate your device.", true);
+            btn.disabled = false;
+        } finally {
+            btn.innerHTML = originalText;
+        }
+    };
+
+    markInBtn.onclick = () => submitPunch('in');
+    markOutBtn.onclick = () => submitPunch('out');
+  }
+};
+
+============================================================
+FILE: .\modules\dashboard\dashboard.view.js
+============================================================
+
+// modules/dashboard/dashboard.view.js
+import { FILogo } from '../../components/logo.js';
+
+export default {
+  render() {
+    // Grab the name saved during login (fallback to username if missing)
+    const empName = localStorage.getItem('emp_name') || localStorage.getItem('emp_username') || 'Team Member';
+    const firstName = empName.split(' ')[0]; // Just use their first name for the greeting
+
+    return `
+      <!-- Top Bar with Hamburger -->
+      <header class="bg-white px-5 py-4 flex items-center justify-between sticky top-0 z-40">
+        <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+        <div class="flex items-center justify-center">
+          ${FILogo('w-14')}
+        </div>
+      </header>
+
+      <div class="px-5 pb-8 animate-fade-up">
+        
+        <!-- Greeting -->
+        <section class="mt-4 mb-8">
+          <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Hello, ${firstName}!</h1>
+          <p class="text-gray-500 mt-1 font-medium">Welcome to the Ferrites India portal.</p>
+        </section>
+
+        <!-- Notifications Card -->
+        <section class="mb-8">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-bold text-gray-900">Recent Updates</h2>
+            <span class="text-xs font-bold bg-red-500 text-white px-2 py-1 rounded-full">New</span>
+          </div>
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex gap-4 items-start">
+            <div class="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0">
+              <span class="text-xl">ðŸ””</span>
+            </div>
+            <div>
+              <p class="text-sm font-semibold text-gray-900">System Maintenance</p>
+              <p class="text-sm text-gray-500 mt-0.5 leading-relaxed">The ERP will be down for 30 minutes tonight at 2:00 AM IST for routine upgrades.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Vision & Core Values -->
+        <section class="space-y-4">
+          <h2 class="text-lg font-bold text-gray-900 mb-2">Our Foundation</h2>
+          
+          <div class="bg-gradient-to-br from-blue-600 to-blue-800 p-6 rounded-2xl shadow-md text-white">
+            <h3 class="font-bold text-lg mb-2 flex items-center gap-2"><span>ðŸŽ¯</span> Mission & Vision</h3>
+            <p class="text-sm text-blue-100 leading-relaxed">
+              To be the global leader in soft ferrites by delivering uncompromising quality, continuous innovation, and exceptional value to our partners.
+            </p>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <h3 class="font-bold text-lg mb-4 text-gray-900 flex items-center gap-2"><span>ðŸ’Ž</span> Core Values</h3>
+            <ul class="space-y-3">
+              <li class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-green-50 text-green-600 flex items-center justify-center text-sm font-bold">1</div>
+                <span class="text-sm font-semibold text-gray-700">Uncompromising Quality</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center text-sm font-bold">2</div>
+                <span class="text-sm font-semibold text-gray-700">Customer Centricity</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center text-sm font-bold">3</div>
+                <span class="text-sm font-semibold text-gray-700">Continuous Innovation</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+      </div>
+    `;
+  },
+  
+  init(router) {
+    // Attach the globally defined openMenu function to the hamburger button
+    const hamburgerBtn = document.getElementById('hamburger-btn');
+    hamburgerBtn.addEventListener('click', () => window.openMenu());
+  }
+};
+
+============================================================
+FILE: .\modules\login\login.view.js
+============================================================
+
+// modules/login/login.view.js
+import { ServerTarget } from '../../core/server.js';
+import { Button } from '../../components/buttons.js';
+import { Toast } from '../../components/toast.js';
+import { FILogo } from '../../components/logo.js';
+
+export default {
+  render() {
+    return `
+      <div class="flex flex-col justify-center min-h-[80vh] animate-fade-up">
+        
+        <!-- Header -->
+        <div class="text-center mb-10 mt-4">
+          <div class="inline-flex items-center justify-center mb-6">
+            ${FILogo('w-40 drop-shadow-md')}
+          </div>
+          <h1 class="text-3xl font-extrabold text-gray-900">Ferrites India</h1>
+          <p class="text-gray-500 mt-2">Sign in to continue</p>
+        </div>
+
+        <!-- Login Form -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+          <form id="login-form" class="space-y-5">
+            <div>
+              <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Employee ID / Username</label>
+              <input 
+                type="text" 
+                id="username" 
+                class="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all font-medium" 
+                placeholder="Enter your ID"
+                required>
+            </div>
+            
+            <div>
+              <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Password</label>
+              <input 
+                type="password" 
+                id="password" 
+                class="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all font-medium" 
+                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                required>
+            </div>
+            
+            <div class="pt-2">
+              ${Button('Sign In', 'login-btn')}
+            </div>
+          </form>
+        </div>
+
+        <!-- Footer -->
+        <p class="text-center text-sm text-gray-400 mt-8">
+          Contact the IT Team if you need account access.
+        </p>
+      </div>
+    `;
+  },
+  
+  init(router) {
+    const form = document.getElementById('login-form');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const loginBtn = document.getElementById('login-btn');
+
+    const savedUsername = localStorage.getItem('emp_username');
+    if (savedUsername) {
+      usernameInput.value = savedUsername;
+      setTimeout(() => passwordInput.focus(), 100); 
+    }
+
+    const getDeviceId = () => new Promise((resolve) => {
+        window.receiveDeviceId = (id) => resolve(id);
+        
+        if (window.AppChannel) {
+            window.AppChannel.postMessage(JSON.stringify({ action: 'get_device_id' }));
+        } else {
+            resolve('desktop-browser-dev'); // Fallback so you can still test on your PC
+        }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value.trim();
+
+      if (!username || !password) return;
+
+      loginBtn.innerText = "Authenticating...";
+      loginBtn.disabled = true;
+      loginBtn.classList.add('opacity-75');
+
+      // 1. Target the 'Index' class (since your PHP login function is in Index.php)
+      const LoginTarget = new ServerTarget('Index');
+      const deviceId = await getDeviceId();
+      // 2. Use callLegacy to send variables exactly as PHP expects them
+      const data = await LoginTarget.callLegacy('login', { 
+        user: username, 
+        pass: password,
+        key: 'mobileApp',
+        app_device_id: deviceId
+      });
+
+      // 3. We only get here if the login actually succeeded (api.js handles errors)
+      if (data) {
+        localStorage.setItem('emp_username', username);
+        localStorage.setItem('emp_name', data.name || username);
+        localStorage.setItem('emp_id', data.employees_id || '');
+        
+        Toast.show("Welcome back!", false);
+        passwordInput.value = '';
+
+        // Navigate to the dashboard and clear the history stack
+        router.navigateReplaceRoot('dashboard');
+      } 
+      
+      loginBtn.innerText = "Sign In";
+      loginBtn.disabled = false;
+      loginBtn.classList.remove('opacity-75');
+    });
+  }
+};
+
+============================================================
+FILE: .\modules\projects\add-files.view.js
+============================================================
+
+// modules/projects/add-files.view.js
+import { ServerTarget } from '../../core/server.js';
+import { Button } from '../../components/buttons.js';
+import { Toast } from '../../components/toast.js';
+
+// --- LUCIDE ICONS (Inline SVGs for maximum robustness, zero external dependencies) ---
+const Icons = {
+  menu: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`,
+  upload: `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500 mb-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>`,
+  file: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>`,
+  trash: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>`
+};
+
+export default {
+  render() {
+    return `
+      <!-- Top Bar -->
+      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-40 shadow-sm">
+        <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">
+          ${Icons.menu}
+        </button>
+        <h1 class="text-xl font-extrabold text-gray-900">Add Project File</h1>
+      </header>
+
+      <div class="p-5 pb-8 animate-fade-up">
+        <form id="upload-form" class="space-y-6">
+          
+          <!-- Project Selection -->
+          <div>
+            <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Select Project</label>
+            <select id="project-id" class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all font-medium" required>
+              <option value="" disabled selected>Loading projects...</option>
+            </select>
+          </div>
+
+          <!-- Camera / File Input UI -->
+          <div>
+            <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Attach Media & Documents</label>
+            <input type="file" id="camera-input" multiple class="hidden">
+            
+            <div id="camera-trigger" class="w-full border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/50 flex flex-col items-center justify-center p-8 text-center cursor-pointer active:bg-blue-100 transition-colors">
+              ${Icons.upload}
+              <p class="text-sm font-bold text-blue-900">Tap to attach files</p>
+              <p class="text-xs text-blue-600 mt-1">Photos, PDFs, Excel, etc.</p>
+            </div>
+          </div>
+
+          <!-- Dynamic Preview Area -->
+          <div id="preview-container" class="hidden">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider">Selected Files</h3>
+                <span id="file-count" class="text-xs font-bold bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <ul id="file-list" class="space-y-3"></ul>
+          </div>
+
+          <!-- Submit -->
+          <div class="pt-4">
+            ${Button('Upload Files', 'upload-btn')}
+          </div>
+        </form>
+      </div>
+    `;
+  },
+  
+  async init(router) {
+    document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
+
+    const form = document.getElementById('upload-form');
+    const projectDropdown = document.getElementById('project-id');
+    const cameraInput = document.getElementById('camera-input');
+    const cameraTrigger = document.getElementById('camera-trigger');
+    const fileList = document.getElementById('file-list');
+    const previewContainer = document.getElementById('preview-container');
+    const fileCount = document.getElementById('file-count');
+    const uploadBtn = document.getElementById('upload-btn');
+
+    // STATE: This array holds all accumulated files across multiple clicks
+    let selectedFiles = [];
+
+    // ==========================================
+    // 1. FETCH PROJECTS ON LOAD
+    // ==========================================
+    const ProjectsAPI = new ServerTarget('Projects'); 
+    const projectsList = await ProjectsAPI.call('getProjectsList');
+
+    if (projectsList && projectsList.length > 0) {
+      projectDropdown.innerHTML = `<option value="" disabled selected>Select a project...</option>`;
+      projectsList.forEach(proj => {
+        projectDropdown.innerHTML += `<option value="${proj.project_id}">${proj.fi_project_id} - ${proj.name}</option>`;
+      });
+    } else {
+      projectDropdown.innerHTML = `<option value="" disabled selected>No active projects found</option>`;
+    }
+
+    // ==========================================
+    // 2. CAMERA & UI LOGIC (WITH STATE)
+    // ==========================================
+    cameraTrigger.addEventListener('click', () => cameraInput.click());
+
+    cameraInput.addEventListener('change', (e) => {
+      const newFiles = Array.from(e.target.files);
+      if (newFiles.length === 0) return;
+
+      newFiles.forEach(file => {
+        // Generate a unique ID for rendering/deleting
+        const id = Date.now().toString(36) + Math.random().toString(36).substr(2);
+        
+        // Create an Object URL to preview images
+        const isImage = file.type.startsWith('image/');
+        const previewUrl = isImage ? URL.createObjectURL(file) : null;
+        
+        // Push object to our state array
+        selectedFiles.push({
+          id: id,
+          file: file,
+          customName: file.name, // Defaults to original name
+          isImage: isImage,
+          previewUrl: previewUrl,
+          size: (file.size / 1024 / 1024).toFixed(2)
+        });
+      });
+
+      // VERY IMPORTANT: Clear the input so you can select the exact same file again if needed
+      cameraInput.value = ''; 
+      
+      renderFileList();
+    });
+
+    // Function to draw the UI based on the `selectedFiles` array
+    const renderFileList = () => {
+      fileList.innerHTML = '';
+      
+      if (selectedFiles.length > 0) {
+        previewContainer.classList.remove('hidden');
+        fileCount.innerText = selectedFiles.length;
+        
+        selectedFiles.forEach(item => {
+          // HTML template for each file
+          const li = document.createElement('li');
+          li.className = 'bg-white border border-gray-200 p-2.5 rounded-xl flex items-center gap-3 shadow-sm relative transition-all';
+          li.innerHTML = `
+            <!-- Thumbnail preview -->
+            <div class="w-12 h-12 flex-shrink-0 bg-gray-50 rounded-lg border border-gray-100 overflow-hidden flex items-center justify-center">
+              ${item.isImage ? `<img src="${item.previewUrl}" class="w-full h-full object-cover">` : Icons.file}
+            </div>
+            
+            <!-- Rename Input -->
+            <div class="flex-1 min-w-0 flex flex-col justify-center">
+              <input type="text" data-id="${item.id}" value="${item.customName}" class="rename-input w-full text-sm font-bold text-gray-800 bg-transparent border-b border-transparent focus:border-blue-500 focus:outline-none transition-colors truncate pb-0.5" placeholder="File name">
+              <span class="text-xs text-gray-400 font-medium">${item.size} MB</span>
+            </div>
+            
+            <!-- Remove Button -->
+            <button type="button" data-id="${item.id}" class="delete-btn p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors mr-1">
+              ${Icons.trash}
+            </button>
+          `;
+          fileList.appendChild(li);
+        });
+
+        // Attach listeners for renaming
+        document.querySelectorAll('.rename-input').forEach(input => {
+          input.addEventListener('input', (e) => {
+            const fileItem = selectedFiles.find(f => f.id === e.target.getAttribute('data-id'));
+            if (fileItem) fileItem.customName = e.target.value;
+          });
+        });
+
+        // Attach listeners for deleting
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const idToRemove = e.currentTarget.getAttribute('data-id');
+            // Cleanup memory for image preview
+            const fileToRemove = selectedFiles.find(f => f.id === idToRemove);
+            if (fileToRemove && fileToRemove.isImage) URL.revokeObjectURL(fileToRemove.previewUrl);
+            
+            // Remove from array and re-render
+            selectedFiles = selectedFiles.filter(f => f.id !== idToRemove);
+            renderFileList();
+          });
+        });
+
+      } else {
+        previewContainer.classList.add('hidden');
+      }
+    };
+
+    // ==========================================
+    // 3. EXACT UPLOAD PAYLOAD LOGIC
+    // ==========================================
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const projectId = projectDropdown.value;
+      if (!projectId) return Toast.show("Please select a project", true);
+      if (selectedFiles.length === 0) return Toast.show("Please attach at least one file", true);
+
+      uploadBtn.innerText = "Uploading...";
+      uploadBtn.disabled = true;
+      uploadBtn.classList.add('opacity-75');
+
+      const formData = new FormData();
+      
+      formData.append('project_id', projectId);
+      formData.append('download_count', '0'); 
+      formData.append('generate_project_access', 'true'); 
+      
+      // Append files using their custom names
+      selectedFiles.forEach(item => {
+        let finalName = item.customName.trim() || 'unnamed_file';
+        
+        // Smart rename: Ensure the file extension is maintained even if user deletes it
+        const originalExt = '.' + item.file.name.split('.').pop();
+        if (!finalName.toLowerCase().endsWith(originalExt.toLowerCase())) {
+           finalName += originalExt;
+        }
+
+        // JS FormData allows overriding the filename as the 3rd parameter!
+        formData.append('files[]', item.file, finalName); 
+      });
+
+      const IndexAPI = new ServerTarget('Index');
+      const result = await IndexAPI.upload(formData, '../Upload/Project_Files/', true, true);
+
+      if (result) {
+        Toast.show("Files securely uploaded!", false);
+        
+        // Cleanup UI & memory after successful upload
+        selectedFiles.forEach(f => { if (f.isImage) URL.revokeObjectURL(f.previewUrl); });
+        selectedFiles = [];
+        renderFileList();
+        form.reset();
+      }
+
+      uploadBtn.innerText = "Upload Files";
+      uploadBtn.disabled = false;
+      uploadBtn.classList.remove('opacity-75');
+    });
+  }
+};
+
+============================================================
+FILE: .\modules\projects\project-readings.view.js
+============================================================
+
+// modules/projects/project-readings.view.js
+import { ServerTarget } from '../../core/server.js';
+import { Toast } from '../../components/toast.js';
+import { SearchSelect } from '../../components/search-select.js';
+import { MediaUploader } from '../../components/media-uploader.js';
+import { CloudFileManager } from '../../components/cloud-file-manager.js';
+
+const Icons = {
+  menu: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`,
+  pdf: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-red-500"><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 18a2 2 0 1 0-4 0v-4h4Z"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/></svg>`,
+  location: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`
+};
+
+export default {
+  render() {
+    return `
+      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-40 shadow-sm">
+        <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">${Icons.menu}</button>
+        <h1 class="text-xl font-extrabold text-gray-900">Test Reports</h1>
+      </header>
+
+      <!-- Fixed Global Project Selector -->
+      <div class="px-5 pt-5 bg-gray-50 border-b border-gray-200 pb-4">
+        ${SearchSelect.render('global-project', 'Select Project', 'Type 3+ letters to search...')}
+      </div>
+
+      <!-- TABS -->
+      <div class="flex border-b border-gray-200 bg-white sticky top-[148px] z-30">
+        <button id="tab-previous" class="flex-1 py-3.5 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors">Previous Tests</button>
+        <button id="tab-new" class="flex-1 py-3.5 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors">New Test</button>
+      </div>
+
+      <div class="p-5 pb-24 animate-fade-up">
+        
+        <!-- TAB 1: PREVIOUS TESTS -->
+        <div id="view-previous" class="space-y-3">
+            <div id="previous-empty" class="text-center py-10 text-gray-400 font-medium">Select a project to view previous reports.</div>
+            <ul id="previous-list" class="space-y-3 hidden"></ul>
+        </div>
+
+        <!-- TAB 2: NEW TEST -->
+        <div id="view-new" class="space-y-6 hidden">
+            ${SearchSelect.render('test-employees', 'Select Testers', 'Search testers...')}
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Date</label>
+                    <input type="date" id="test-date" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 outline-none font-medium">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Time</label>
+                    <input type="time" id="test-time" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 outline-none font-medium">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1 ml-1 flex justify-between items-center">
+                    Location (City) 
+                    <button id="get-location-btn" class="text-blue-500 flex items-center gap-1 active:scale-95">${Icons.location} Auto</button>
+                </label>
+                <input type="text" id="test-location" placeholder="e.g. Pune" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 outline-none font-medium">
+            </div>
+
+            ${MediaUploader.render('test-media', 'Test Photos')}
+
+            <button id="generate-pdf-btn" class="w-full font-bold py-3.5 px-4 rounded-xl text-white bg-blue-600 active:bg-blue-700 shadow-md transition-colors mt-6">
+                Review & Generate Report
+            </button>
+        </div>
+      </div>
+
+      <!-- Native PDF Preview Modal -->
+      <div id="pdf-modal" class="fixed inset-0 bg-black/50 z-[100] hidden items-center justify-center p-5 animate-fade-up">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl">
+            <h3 class="text-xl font-bold text-gray-900 mb-4">Report Ready!</h3>
+            <div class="mb-6 text-left">
+                <label class="block text-xs font-bold text-gray-500 uppercase">Report Name</label>
+                <input type="text" id="report-name-input" value="Dispatch Report" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none font-bold mt-1">
+            </div>
+            <button id="preview-native-btn" class="w-full bg-gray-100 active:bg-gray-200 font-bold py-3.5 rounded-xl mb-3">Open in PDF Viewer</button>
+            <button id="upload-pdf-btn" class="w-full bg-blue-600 active:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md">Upload Zip & PDF</button>
+            <button id="close-modal-btn" class="mt-4 text-sm font-bold text-gray-400">Go Back</button>
+        </div>
+      </div>
+    `;
+  },
+  
+  async init() {
+    document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
+
+    // UI Elements
+    const tabPrev = document.getElementById('tab-previous');
+    const tabNew = document.getElementById('tab-new');
+    const viewPrev = document.getElementById('view-previous');
+    const viewNew = document.getElementById('view-new');
+    const prevList = document.getElementById('previous-list');
+    const prevEmpty = document.getElementById('previous-empty');
+    
+    // Set Default Dates
+    const now = new Date();
+    document.getElementById('test-date').value = now.toISOString().split('T')[0];
+    document.getElementById('test-time').value = now.toTimeString().slice(0,5);
+
+    // Tab Logic
+    tabPrev.onclick = () => {
+        tabPrev.className = "flex-1 py-3.5 font-bold text-blue-600 border-b-2 border-blue-600";
+        tabNew.className = "flex-1 py-3.5 font-bold text-gray-500 border-b-2 border-transparent";
+        viewPrev.classList.remove('hidden'); viewNew.classList.add('hidden');
+    };
+    tabNew.onclick = () => {
+        tabNew.className = "flex-1 py-3.5 font-bold text-blue-600 border-b-2 border-blue-600";
+        tabPrev.className = "flex-1 py-3.5 font-bold text-gray-500 border-b-2 border-transparent";
+        viewNew.classList.remove('hidden'); viewPrev.classList.add('hidden');
+    };
+
+    // ==========================================
+    // NATIVE AUTO-LOCATION LOGIC
+    // ==========================================
+    
+    // 1. Define the success callback that Flutter will execute
+    window.receiveNativeLocation = async (lat, lon) => {
+        try {
+            testLat = lat;
+            testLon = lon;
+
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`);
+            const data = await res.json();
+            
+            document.getElementById('test-location').value = data.display_name || "Unknown Location";
+        } catch(e) { 
+            Toast.show("Could not resolve address.", true); 
+        }
+    };
+
+    // 2. Define the error callback for Flutter
+    window.receiveNativeLocationError = (errorMsg) => {
+        Toast.show(errorMsg, true);
+    };
+
+    // 3. Define the direct location request function
+    const requestLocation = () => {
+        if (window.AppChannel) {
+            window.AppChannel.postMessage(JSON.stringify({ action: 'get_location' }));
+        } else {
+            Toast.show("Native AppChannel not found. Ensure you are in the Flutter app.", true);
+        }
+    };
+
+    // Wire the button
+    document.getElementById('get-location-btn').onclick = requestLocation;
+    
+    // Call it programmatically and instantly on view load
+    requestLocation();
+
+    // Initialize Components
+    const ProjectsAPI = new ServerTarget('Projects');
+    
+    const projSelect = SearchSelect.init('global-project', false, async () => {
+        const list = await ProjectsAPI.call('getProjectsList');
+        return list.map(p => ({ id: p.project_id, text: `${p.fi_project_id} - ${p.name}`, raw: p }));
+    });
+
+    const empSelect = SearchSelect.init('test-employees', true, async () => {
+        // Mocking employee fetch. Replace with your actual endpoint class.
+        const EmployeesAPI = new ServerTarget('Employees');
+        const list = await EmployeesAPI.call('getEmployeeList') || []; 
+        return list.map(e => ({ id: e.employees_id, text: e.name }));
+    });
+
+    const media = MediaUploader.init('test-media');
+
+    // Fetch Previous Reports Logic
+    const loadPreviousReports = async () => {
+        const selected = projSelect.getSelected();
+        if(selected.length === 0) return;
+        
+        prevEmpty.innerText = "Loading...";
+        prevList.innerHTML = '';
+        
+        const files = await ProjectsAPI.call('getProjectReports', { project_id: selected[0].id });
+        
+        if(!files || files.length === 0) {
+            prevEmpty.innerText = "No previous reports found.";
+            prevEmpty.classList.remove('hidden');
+            prevList.classList.add('hidden');
+            return;
+        }
+
+        prevEmpty.classList.add('hidden');
+        prevList.classList.remove('hidden');
+
+        // Let the reusable component do all the heavy lifting!
+        CloudFileManager.renderList('previous-list', files);
+    };
+
+    // Re-fetch when project changes
+    document.getElementById('input-global-project').addEventListener('blur', () => {
+        setTimeout(loadPreviousReports, 300); // slight delay to let selection register
+    });
+
+    // ==========================================
+    // PDF & ZIP GENERATION
+    // ==========================================
+    let finalPdfBlob = null;
+    let finalZipBlob = null;
+    let testLat = null;
+    let testLon = null;
+
+    document.getElementById('generate-pdf-btn').onclick = async () => {
+        const project = projSelect.getSelected();
+        const testers = empSelect.getSelected();
+        const files = media.getFiles();
+        
+        if (project.length === 0) return Toast.show("Select a project at the top", true);
+        if (files.length === 0) return Toast.show("Attach at least one photo", true);
+        
+        Toast.show("Generating Documents...", false);
+        const { jsPDF } = window.jspdf;
+        
+        // 1. GENERATE PDF
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'px', format: 'a4' });
+        const pw = doc.internal.pageSize.getWidth();
+        
+        // Title Page
+        doc.setFillColor(37, 99, 235);
+        doc.rect(0, 0, pw, 120, 'F');
+        doc.setFontSize(28); doc.setTextColor(255, 255, 255);
+        doc.text("Test & Inspection Report", 30, 60);
+        
+        doc.setFontSize(14); doc.setTextColor(50, 50, 50);
+        doc.text(`Project: ${project[0].text}`, 30, 160);
+        doc.text(`Testers: ${testers.length > 0 ? testers.map(t=>t.text).join(', ') : 'Not specified'}`, 30, 190);
+        
+        // Wrap the detailed location text so it fits neatly on the page
+        const locString = `Location: ${document.getElementById('test-location').value || 'Not specified'}`;
+        const splitLocation = doc.splitTextToSize(locString, pw - 60); // Break into multiple lines if needed
+        doc.text(splitLocation, 30, 220);
+        
+        // Push the Date/Time down dynamically based on how many lines the address took
+        const dateY = 220 + (splitLocation.length * 16) + 10; 
+        doc.text(`Date: ${document.getElementById('test-date').value}  |  Time: ${document.getElementById('test-time').value}`, 30, dateY);
+
+        // Image Pages
+        for (const imgObj of files) {
+            const { base64, width, height, description } = imgObj;
+            doc.addPage('a4', 'portrait');
+            
+            // Fit image in top 80% of page
+            const ph = doc.internal.pageSize.getHeight();
+            const maxH = ph * 0.8; 
+            const ratio = Math.min((pw - 40) / width, maxH / height);
+            const finalW = width * ratio;
+            const finalH = height * ratio;
+            
+            doc.addImage(base64, 'JPEG', (pw - finalW)/2, 30, finalW, finalH);
+            
+            // Add Description at bottom
+            if(description) {
+                doc.setFontSize(12); doc.setTextColor(100, 100, 100);
+                // wrap text if too long
+                const splitDesc = doc.splitTextToSize(`Note: ${description}`, pw - 60);
+                doc.text(splitDesc, 30, finalH + 50);
+            }
+        }
+        finalPdfBlob = doc.output('blob');
+
+        // 2. GENERATE ZIP
+        const zip = new JSZip();
+        const metaJson = [];
+        
+        files.forEach((f, i) => {
+            const imgName = `photo_${i+1}.jpg`;
+            zip.file(imgName, f.base64.split(',')[1], {base64: true});
+            metaJson.push({ filename: imgName, original: f.customName, description: f.description });
+        });
+        zip.file("metadata.json", JSON.stringify(metaJson, null, 2));
+        finalZipBlob = await zip.generateAsync({type: "blob"});
+
+        // Show Modal
+        document.getElementById('pdf-modal').classList.remove('hidden');
+        document.getElementById('pdf-modal').classList.add('flex');
+    };
+
+    // ==========================================
+    // UPLOAD LOGIC
+    // ==========================================
+    document.getElementById('preview-native-btn').onclick = () => {
+        let name = document.getElementById('report-name-input').value || 'Report';
+        if(!name.endsWith('.pdf')) name += '.pdf';
+
+        const reader = new FileReader();
+        reader.readAsDataURL(finalPdfBlob);
+        reader.onloadend = () => {
+            const base64data = reader.result.split(',')[1];
+            if(window.AppChannel) {
+                window.AppChannel.postMessage(JSON.stringify({ action: 'preview_pdf', base64: base64data, filename: name }));
+            } else {
+                window.open(URL.createObjectURL(finalPdfBlob), '_blank');
+            }
+        };
+    };
+
+    document.getElementById('upload-pdf-btn').onclick = async () => {
+        const btn = document.getElementById('upload-pdf-btn');
+        btn.innerText = "Uploading..."; btn.disabled = true;
+        
+        let name = document.getElementById('report-name-input').value || 'Report';
+        
+        const detailsJson = JSON.stringify({
+            testers: empSelect.getSelected().map(t=>t.id).join(','),
+            location: document.getElementById('test-location').value,
+            date: document.getElementById('test-date').value,
+            time: document.getElementById('test-time').value,
+            latitude: testLat,
+            longitude: testLon
+        });
+
+        const formData = new FormData();
+        formData.append('project_id', projSelect.getSelected()[0].id);
+        formData.append('download_count', '0'); 
+        formData.append('generate_project_access', 'true'); 
+        formData.append('details', detailsJson); // The schema column!
+        
+        formData.append('files[]', new File([finalPdfBlob], `${name}.pdf`, { type: 'application/pdf' })); 
+        formData.append('files[]', new File([finalZipBlob], `${name}_Data.zip`, { type: 'application/zip' })); 
+
+        // Target Project_Reports folder per your instruction
+        const IndexAPI = new ServerTarget('Index');
+        const result = await IndexAPI.upload(formData, '../Upload/Project_Reports/', true, true);
+
+        if (result) {
+            Toast.show("Zip and PDF Report uploaded!", false);
+            document.getElementById('pdf-modal').classList.add('hidden');
+            media.clear(); // Reset UI
+            loadPreviousReports(); // Refresh the previous list automatically
+            tabPrev.click(); // Jump to previous tab
+        }
+
+        btn.innerText = "Upload Zip & PDF"; btn.disabled = false;
+    };
+
+    document.getElementById('close-modal-btn').onclick = () => {
+        document.getElementById('pdf-modal').classList.add('hidden');
+        document.getElementById('pdf-modal').classList.remove('flex');
+    };
+  }
+};
+
+============================================================
+FILE: .\modules\projects\view-files.view.js
+============================================================
+
+// modules/projects/view-files.view.js
+import { ServerTarget } from '../../core/server.js';
+import { SearchSelect } from '../../components/search-select.js';
+import { CloudFileManager } from '../../components/cloud-file-manager.js';
+
+const Icons = {
+  menu: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`
+};
+
+export default {
+  render() {
+    return `
+      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-40 shadow-sm">
+        <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">
+          ${Icons.menu}
+        </button>
+        <h1 class="text-xl font-extrabold text-gray-900">Project Files</h1>
+      </header>
+
+      <!-- Searchable Project Selector -->
+      <div class="px-5 pt-5 bg-gray-50 border-b border-gray-200 pb-4">
+        ${SearchSelect.render('global-project-files', 'Select Project', 'Type 3+ letters to search...')}
+      </div>
+
+      <div class="p-5 pb-8 animate-fade-up">
+        <div id="files-container" class="space-y-3">
+          <!-- Empty State -->
+          <div id="empty-state" class="text-center py-10 text-gray-400 font-medium">Select a project to view available files.</div>
+          
+          <!-- Cloud File Manager Target -->
+          <ul id="file-list" class="space-y-3 hidden"></ul>
+        </div>
+      </div>
+    `;
+  },
+  
+  async init(router) {
+    document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
+
+    const emptyState = document.getElementById('empty-state');
+    const fileList = document.getElementById('file-list');
+
+    const ProjectsAPI = new ServerTarget('Projects');
+
+    // Initialize SearchSelect component
+    const projSelect = SearchSelect.init('global-project-files', false, async () => {
+        const list = await ProjectsAPI.call('getProjectsList');
+        return list.map(p => ({ id: p.project_id, text: `${p.fi_project_id} - ${p.name}` }));
+    });
+
+    // Fetch and render files
+    const loadFiles = async () => {
+      const selected = projSelect.getSelected();
+      if (selected.length === 0) return;
+      
+      emptyState.innerText = "Loading files...";
+      emptyState.classList.remove('hidden');
+      fileList.classList.add('hidden');
+      fileList.innerHTML = '';
+
+      const files = await ProjectsAPI.call('getProjectFiles', { project_id: selected[0].id });
+
+      if (!files || files.length === 0) {
+        emptyState.innerText = "No files found for this project.";
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      fileList.classList.remove('hidden');
+
+      // Hand off rendering, parsing, and native downloading to the shared component
+      CloudFileManager.renderList('file-list', files);
+    };
+
+    // Trigger load when project selection changes
+    document.getElementById('input-global-project-files').addEventListener('blur', () => {
+        setTimeout(loadFiles, 300); // Allow click selection to register before fetching
+    });
+  }
+};
+
+============================================================
+FILE: .\styles\layout.css
+============================================================
+
+.animate-fade-up {
+  animation: fadeUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nav-btn.active { color: #3b82f6; }
+::-webkit-scrollbar { display: none; }
+
+/* Example animation for future use */
+.fi-logo-path {
+  transition: fill 0.3s ease;
+}
+
+/* A soft pulse effect */
+@keyframes softPulse {
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(0.98); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.fi-logo-svg {
+  animation: softPulse 3s infinite ease-in-out;
+}

@@ -1,4 +1,5 @@
 import { Router } from './core/router.js';
+import { Debugger } from './components/debugger.js';
 
 // Import Modules
 import LoginView from './modules/login/login.view.js';
@@ -6,6 +7,7 @@ import DashboardView from './modules/dashboard/dashboard.view.js';
 import ProjectAddFileView from './modules/projects/add-files.view.js';
 import ProjectViewFilesView from './modules/projects/view-files.view.js';
 import ProjectReadingsView from './modules/projects/project-readings.view.js';
+import AttendanceView from './modules/attendance/attendance.view.js';
 
 // Map Routes
 const routes = {
@@ -14,7 +16,7 @@ const routes = {
   'project-add-file': ProjectAddFileView,
   'project-view-files': ProjectViewFilesView,
   'project-readings': ProjectReadingsView,
-  'attendance': { render: () => '<h1>Coming Soon</h1>' },
+  'attendance': AttendanceView,
   'travel-expense': { render: () => '<h1>Coming Soon</h1>' },
   'purchase-bill': { render: () => '<h1>Coming Soon</h1>' }
 };
@@ -22,6 +24,9 @@ const routes = {
 const appRouter = new Router(routes);
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Fire up the debugger
+  Debugger.init();
+
   // Initialize router
   appRouter.init();
 

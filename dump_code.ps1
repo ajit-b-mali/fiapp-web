@@ -1,6 +1,6 @@
 # dump_code.ps1
 
-$OutputFile = "project_code_dump.txt"
+$OutputFile = "project_code_dump_web.txt"
 
 Write-Host "Gathering project files..." -ForegroundColor Cyan
 

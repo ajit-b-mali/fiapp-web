@@ -2,6 +2,7 @@
 import { ServerTarget } from '../../core/server.js';
 import { Button } from '../../components/buttons.js';
 import { Toast } from '../../components/toast.js';
+import { FILogo } from '../../components/logo.js';
 
 export default {
   render() {
@@ -10,10 +11,10 @@ export default {
         
         <!-- Header -->
         <div class="text-center mb-10 mt-4">
-          <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
-            <span class="text-3xl">🏢</span>
+          <div class="inline-flex items-center justify-center mb-6">
+            ${FILogo('w-40 drop-shadow-md')}
           </div>
-          <h1 class="text-3xl font-extrabold text-gray-900">Employee Portal</h1>
+          <h1 class="text-3xl font-extrabold text-gray-900">Ferrites India</h1>
           <p class="text-gray-500 mt-2">Sign in to continue</p>
         </div>
 
@@ -66,6 +67,16 @@ export default {
       setTimeout(() => passwordInput.focus(), 100); 
     }
 
+    const getDeviceId = () => new Promise((resolve) => {
+        window.receiveDeviceId = (id) => resolve(id);
+        
+        if (window.AppChannel) {
+            window.AppChannel.postMessage(JSON.stringify({ action: 'get_device_id' }));
+        } else {
+            resolve('desktop-browser-dev'); // Fallback so you can still test on your PC
+        }
+    });
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       
@@ -80,12 +91,13 @@ export default {
 
       // 1. Target the 'Index' class (since your PHP login function is in Index.php)
       const LoginTarget = new ServerTarget('Index');
-      
-      // 2. Use callLegacy to send variables exactly as PHP expects them: user, pass, key
+      const deviceId = await getDeviceId();
+      // 2. Use callLegacy to send variables exactly as PHP expects them
       const data = await LoginTarget.callLegacy('login', { 
         user: username, 
         pass: password,
-        key: 'mobileApp' // <-- Your new key to bypass the desktop check!
+        key: 'mobileApp',
+        app_device_id: deviceId
       });
 
       // 3. We only get here if the login actually succeeded (api.js handles errors)

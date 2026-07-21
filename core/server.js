@@ -48,6 +48,14 @@ export class ServerTarget {
 
     return await API.postFormData(SERVER_URL, formData);
   }
+
+  static download(params = {}) {
+      return API.postDownload(SERVER_URL, {
+          targetpage: "Index",
+          funCall: "FileDownload",
+          ...params
+      });
+  }
 }
 
 class BatchBuilder {
@@ -56,7 +64,6 @@ class BatchBuilder {
     this.calls = [];
   }
 
-  // ✅ FIX: Changed 'funCall' to 'fun' to match your Customer.php exactly
   add(id, fun, params = {}) {
     this.calls.push({ id, fun, params });
     return this; 
