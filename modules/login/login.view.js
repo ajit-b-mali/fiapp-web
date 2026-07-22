@@ -15,7 +15,6 @@ export default {
             ${FILogo('w-40 drop-shadow-md')}
           </div>
           <h1 class="text-3xl font-extrabold text-gray-900">Ferrites India</h1>
-          <p class="text-gray-500 mt-2">Sign in to continue</p>
         </div>
 
         <!-- Login Form -->

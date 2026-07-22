@@ -189,21 +189,6 @@ const Icons = {
     file: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-500"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>`
 };
 
-export function openSecureFile(fileUrl, fileType, isDownloadedLocally = false) {
-    if (window.AppChannel) {
-        // Mobile App: Send to Flutter's native SandboxedViewer
-        window.AppChannel.postMessage(JSON.stringify({ 
-            action: 'open_sandboxed_file', 
-            path: fileUrl, 
-            type: fileType, // Must be 'pdf', 'image', or 'video'
-            isOffline: isDownloadedLocally 
-        }));
-    } else {
-        // Desktop Browser: Fallback to opening in a new tab
-        window.open(fileUrl, '_blank');
-    }
-}
-
 export const CloudFileManager = {
     // Helper to strip project_emp_time_ and fix extensions
     cleanName(filename, extension) {
@@ -269,14 +254,26 @@ export const CloudFileManager = {
     },
 
     async handleFileClick(file, cleanName) {
-        // SCENARIO A: File is only on Local Server -> Request Sync
+        // ==========================================
+        // 1. THE BOUNCER: Block unsupported files early
+        // ==========================================
+        const ext = file.extension.toLowerCase();
+        const supportedExtensions = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'mkv'];
+
+        if (!supportedExtensions.includes(ext)) {
+            Toast.show(`Viewing .${ext} files is not currently supported.`, true);
+            return; // Stop execution instantly! No internet or memory wasted.
+        }
+
+        // ==========================================
+        // 2. SCENARIO A: File is only on Local Server
+        // ==========================================
         if (file.is_uploaded == 0 && file.deleted == 1) {
             Toast.show("Requesting file from local server...", false);
             const IndexAPI = new ServerTarget('Index');
             const res = await IndexAPI.call('postRequestFileSync', { file_sync_id: file.file_sync_id });
             
             if (res) {
-                // Instantly update badge to show requested state
                 const badgeContainer = document.getElementById(`badge-${file.file_sync_id}`);
                 if (badgeContainer) {
                     badgeContainer.innerHTML = `<span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">Syncing (~15m)</span>`;
@@ -286,8 +283,10 @@ export const CloudFileManager = {
             return;
         }
 
-        // SCENARIO B: File is in Cloud -> Download, Decrypt, and Open Natively
-        Toast.show("Downloading and decrypting...", false);
+        // ==========================================
+        // 3. SCENARIO B: Download, Decrypt, & Open
+        // ==========================================
+        Toast.show("Downloading secure file...", false);
         try {
             const blob = await ServerTarget.download({
                 file: file.filename,
@@ -295,19 +294,23 @@ export const CloudFileManager = {
                 encryption: true,
                 extension: file.extension
             });
-            console.log(`[CloudFileManager] Downloaded blob for ${cleanName}:`, blob);
-            // Convert raw binary blob to Base64
+            
             const reader = new FileReader();
             reader.readAsDataURL(blob);
             reader.onloadend = () => {
                 const base64data = reader.result.split(',')[1];
                 
-                // Fire over bridge! Flutter's open_filex handles PDFs, Images, Excel natively
+                let fileType = 'file';
+                if (ext === 'pdf') fileType = 'pdf';
+                else if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) fileType = 'image';
+                else if (['mp4', 'mov', 'mkv'].includes(ext)) fileType = 'video';
+                
                 if (window.AppChannel) {
                     window.AppChannel.postMessage(JSON.stringify({
-                        action: 'preview_pdf', 
+                        action: 'open_sandboxed_file', 
                         base64: base64data,
-                        filename: cleanName
+                        filename: cleanName,
+                        type: fileType                 
                     }));
                 } else {
                     window.open(URL.createObjectURL(blob), '_blank');
@@ -549,123 +552,246 @@ FILE: .\components\search-select.js
 
 // components/search-select.js
 
+const Icons = {
+    clear: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+    spinner: `<svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`
+};
+
 export const SearchSelect = {
-  render(id, label, placeholder) {
-    return `
-      <div class="relative search-select-container" id="container-${id}">
-        <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">${label}</label>
-        
-        <!-- Selected Items (Chips) -->
-        <div id="chips-${id}" class="flex flex-wrap gap-2 mb-2 hidden"></div>
-        
-        <!-- Search Input -->
-        <input type="text" id="input-${id}" placeholder="${placeholder}" autocomplete="off"
-          class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all font-medium">
-        
-        <!-- Dropdown Menu -->
-        <ul id="dropdown-${id}" class="absolute z-50 w-full bg-white border border-gray-100 shadow-xl rounded-xl mt-1 max-h-60 overflow-y-auto hidden">
-        </ul>
-      </div>
-    `;
-  },
+    render(id, label, placeholder) {
+        return `
+            <div class="relative search-select-container flex flex-col" id="container-${id}">
+                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">${label}</label>
+                
+                <!-- Multi-Select Chips (Now with a visual 'well' and mini scrollbar) -->
+                <div id="chips-${id}" class="mini-scrollbar flex flex-wrap gap-2 mb-3 hidden max-h-32 overflow-y-auto p-2.5 bg-gray-50/80 border border-gray-100 rounded-xl shadow-inner"></div>
+                
+                <!-- Input Area -->
+                <div class="relative w-full">
+                    <input type="text" id="input-${id}" placeholder="${placeholder}" autocomplete="off"
+                        class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl pl-4 pr-10 py-3.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all font-medium">
+                    
+                    <!-- Right side icons -->
+                    <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                        <div id="spinner-${id}" class="hidden">${Icons.spinner}</div>
+                        <button type="button" id="clear-${id}" class="hidden text-gray-400 hover:text-red-500 p-1 active:scale-90 transition-transform">
+                            ${Icons.clear}
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Dropdown Menu -->
+                <ul id="dropdown-${id}" class="absolute top-[100%] left-0 w-full bg-white border border-gray-100 shadow-2xl rounded-xl mt-2 max-h-60 overflow-y-auto hidden z-[100] mini-scrollbar">
+                </ul>
+            </div>
+        `;
+    },
 
-  init(id, isMulti, fetchFunction) {
-    const input = document.getElementById(`input-${id}`);
-    const dropdown = document.getElementById(`dropdown-${id}`);
-    const chipsContainer = document.getElementById(`chips-${id}`);
-    
-    let allData = [];
-    let selectedItems = [];
+    /**
+     * @param {string} id - Component ID
+     * @param {Object} options 
+     * @param {boolean} options.isMulti - True for multiple chips, False for single highlighted input
+     * @param {number} options.minSearchChars - 0 to show all immediately, 3 to wait for typing
+     * @param {boolean} options.privacyMode - True to hide subtitles until actively searched
+     * @param {Function} options.fetchFunction - Async function returning [{id, title, subtitle}]
+     */
+    init(id, options = {}) {
+        const { isMulti = false, minSearchChars = 0, privacyMode = false, fetchFunction } = options;
 
-    // The fetchFunction should return a Promise resolving to [{id: '1', text: 'Name'}, ...]
-    const loadData = async () => {
-        if (allData.length === 0) allData = await fetchFunction();
-    };
-
-    const renderDropdown = (query) => {
-        dropdown.innerHTML = '';
-        if (query.length < 3) {
-            dropdown.classList.add('hidden');
-            return;
-        }
-
-        const filtered = allData.filter(item => 
-            item.text.toLowerCase().includes(query.toLowerCase()) && 
-            !selectedItems.some(sel => sel.id === item.id)
-        );
-
-        if (filtered.length === 0) {
-            dropdown.innerHTML = `<li class="p-3 text-sm text-gray-500 text-center">No results found</li>`;
-        } else {
-            filtered.forEach(item => {
-                const li = document.createElement('li');
-                li.className = 'p-3 hover:bg-blue-50 cursor-pointer text-sm font-medium border-b border-gray-50 last:border-0';
-                li.innerText = item.text;
-                li.onclick = () => selectItem(item);
-                dropdown.appendChild(li);
-            });
-        }
-        dropdown.classList.remove('hidden');
-    };
-
-    const renderChips = () => {
-        chipsContainer.innerHTML = '';
-        if (selectedItems.length > 0) {
-            chipsContainer.classList.remove('hidden');
-            selectedItems.forEach(item => {
-                const chip = document.createElement('div');
-                chip.className = 'bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-2';
-                chip.innerHTML = `
-                    ${item.text} 
-                    <span class="cursor-pointer text-blue-500 hover:text-blue-900 text-lg leading-none">&times;</span>
-                `;
-                chip.querySelector('span').onclick = () => {
-                    selectedItems = selectedItems.filter(s => s.id !== item.id);
-                    renderChips();
-                };
-                chipsContainer.appendChild(chip);
-            });
-        } else {
-            chipsContainer.classList.add('hidden');
-        }
-    };
-
-    const selectItem = (item) => {
-        if (isMulti) {
-            selectedItems.push(item);
-            input.value = '';
-        } else {
-            selectedItems = [item];
-            input.value = item.text;
-        }
-        dropdown.classList.add('hidden');
-        renderChips();
-    };
-
-    input.addEventListener('focus', async () => { await loadData(); });
-    input.addEventListener('input', (e) => {
-        if (!isMulti && selectedItems.length > 0) selectedItems = []; // Clear single select on type
-        renderDropdown(e.target.value);
-    });
-
-    // Hide dropdown when clicking outside AND fix memory leak
-    const outsideClickListener = (e) => {
         const container = document.getElementById(`container-${id}`);
-        if (!container) {
-            document.removeEventListener('click', outsideClickListener);
-            return;
-        }
-        if (!container.contains(e.target)) {
+        const input = document.getElementById(`input-${id}`);
+        const dropdown = document.getElementById(`dropdown-${id}`);
+        const chipsContainer = document.getElementById(`chips-${id}`);
+        const clearBtn = document.getElementById(`clear-${id}`);
+        const spinner = document.getElementById(`spinner-${id}`);
+        
+        let allData = [];
+        let selectedItems = [];
+        let isFetching = false;
+
+        // Simple Debounce to prevent API spam on fast typing
+        let debounceTimer;
+        const debounce = (func, delay) => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(func, delay);
+        };
+
+        const loadData = async () => {
+            if (allData.length > 0 || isFetching) return;
+            isFetching = true;
+            spinner.classList.remove('hidden');
+            
+            try {
+                allData = await fetchFunction();
+            } catch (e) {
+                console.error("SearchSelect Fetch Error", e);
+                allData = [];
+            }
+            
+            spinner.classList.add('hidden');
+            isFetching = false;
+        };
+
+        const renderDropdown = (query) => {
+            dropdown.innerHTML = '';
+            
+            if (query.length < minSearchChars) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+
+            const cleanQuery = query.toLowerCase().trim();
+
+            const filtered = allData.filter(item => {
+                // 1. Always allow searching by the Title (Project Code)
+                const matchTitle = item.title?.toLowerCase().includes(cleanQuery);
+                
+                // 2. PRIVACY LOCK: Only allow searching by Subtitle if they typed >= 3 chars
+                const canSearchSubtitle = !privacyMode || cleanQuery.length >= 3;
+                const matchSub = canSearchSubtitle && item.subtitle?.toLowerCase().includes(cleanQuery);
+                
+                const isNotSelected = !selectedItems.some(sel => sel.id === item.id);
+                return (matchTitle || matchSub) && isNotSelected;
+            });
+
+            if (filtered.length === 0) {
+                dropdown.innerHTML = `<li class="p-4 text-sm font-bold text-gray-400 text-center">No results found</li>`;
+            } else {
+                filtered.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'p-3 hover:bg-blue-50 cursor-pointer border-b border-gray-50 last:border-0 transition-colors';
+                    
+                    // 3. PRIVACY LOCK: Only render the Subtitle text if they typed >= 3 chars
+                    const showSubtitle = item.subtitle && (!privacyMode || cleanQuery.length >= 3);
+                    
+                    li.innerHTML = `
+                        <div class="font-bold text-gray-900 text-sm">${item.title}</div>
+                        ${showSubtitle ? `<div class="text-xs text-gray-500 mt-0.5">${item.subtitle}</div>` : ''}
+                    `;
+                    
+                    li.onclick = () => selectItem(item);
+                    dropdown.appendChild(li);
+                });
+            }
+            dropdown.classList.remove('hidden');
+        };
+
+        const updateUI = () => {
+            // Update Clear Button Visibility
+            if (selectedItems.length > 0 || input.value.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            if (isMulti) {
+                // MULTI-SELECT: Render Chips
+                chipsContainer.innerHTML = '';
+                if (selectedItems.length > 0) {
+                    chipsContainer.classList.remove('hidden');
+                    selectedItems.forEach(item => {
+                        const chip = document.createElement('div');
+                        chip.className = 'bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-sm shrink-0';
+                        chip.innerHTML = `
+                            ${item.title} 
+                            <span class="cursor-pointer text-blue-500 hover:text-blue-900 text-lg leading-none">&times;</span>
+                        `;
+                        chip.querySelector('span').onclick = () => {
+                            selectedItems = selectedItems.filter(s => s.id !== item.id);
+                            updateUI();
+                        };
+                        chipsContainer.appendChild(chip);
+                    });
+                } else {
+                    chipsContainer.classList.add('hidden');
+                }
+            } else {
+                // SINGLE-SELECT: Highlight Input
+                if (selectedItems.length === 1) {
+                    // It is officially selected
+                    const item = selectedItems[0];
+                    input.value = item.title + (item.subtitle ? ` - ${item.subtitle}` : '');
+                    
+                    // Highlight the input box!
+                    input.classList.remove('bg-white', 'border-gray-200', 'text-gray-900');
+                    input.classList.add('bg-blue-50', 'border-blue-500', 'text-blue-900', 'font-black');
+                } else {
+                    // It is empty or currently being typed in
+                    input.classList.add('bg-white', 'border-gray-200', 'text-gray-900');
+                    input.classList.remove('bg-blue-50', 'border-blue-500', 'text-blue-900', 'font-black');
+                }
+            }
+        };
+
+        const selectItem = (item) => {
+            if (isMulti) {
+                selectedItems.push(item);
+                input.value = ''; // Clear input to allow searching again
+            } else {
+                selectedItems = [item];
+            }
             dropdown.classList.add('hidden');
-        }
-    };
+            updateUI();
+        };
 
-    document.addEventListener('click', outsideClickListener);
+        // EVENT LISTENERS
+        input.addEventListener('focus', async () => {
+            await loadData();
+            
+            // Single Select logic: if focused, clear the visual highlight so they can type
+            if (!isMulti && selectedItems.length === 1) {
+                input.value = '';
+                updateUI(); 
+            }
+            
+            renderDropdown(input.value);
+        });
 
-    return {
-        getSelected: () => selectedItems
-    };
-  }
+        input.addEventListener('input', (e) => {
+            if (!isMulti && selectedItems.length > 0) {
+                selectedItems = []; // Wipe selection if they start modifying the string
+                updateUI();
+            }
+            debounce(() => renderDropdown(e.target.value), 200);
+            
+            if(e.target.value.length > 0) clearBtn.classList.remove('hidden');
+            else if(selectedItems.length === 0) clearBtn.classList.add('hidden');
+        });
+
+        clearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectedItems = [];
+            input.value = '';
+            dropdown.classList.add('hidden');
+            updateUI();
+            input.focus(); // Keep them in the flow
+        });
+
+        // Click Outside Logic (Snaps single-select back if aborted)
+        const outsideClickListener = (e) => {
+            if (!document.body.contains(container)) {
+                document.removeEventListener('click', outsideClickListener);
+                return;
+            }
+            if (!container.contains(e.target)) {
+                dropdown.classList.add('hidden');
+                if (!isMulti) {
+                    if (selectedItems.length === 1) {
+                        updateUI();
+                    } else {
+                        input.value = '';
+                        updateUI();
+                    }
+                }
+            }
+        };
+        document.addEventListener('click', outsideClickListener);
+
+        return {
+            getSelected: () => selectedItems,
+            clear: () => { selectedItems = []; input.value = ''; updateUI(); }
+        };
+    }
 };
 
 ============================================================
@@ -828,14 +954,14 @@ export const API = {
       if (!response.ok) {
         const errorMsg = json.message || `HTTP Error ${response.status}`;
         console.error(`[API HTTP Error] ${cleanEndpoint}`, json);
-        Toast.show(errorMsg, true, json.debug || json);
+        Toast.show(errorMsg, true, json.debug || '');
         return null;
       }
 
       if (json.status === 'error' || json.status === 'failed' || json.status === 'expired') {
         const errorMessage = json.message || json.error || "An error occurred";
         console.error(`[API Logic Error] ${cleanEndpoint}`, json); 
-        Toast.show(errorMessage, true, json.debug || json);
+        Toast.show(errorMessage, true, json.debug || '');
         return null; 
       }
 
@@ -1077,7 +1203,6 @@ class BatchBuilder {
     this.calls = [];
   }
 
-  // âœ… FIX: Changed 'funCall' to 'fun' to match your Customer.php exactly
   add(id, fun, params = {}) {
     this.calls.push({ id, fun, params });
     return this; 
@@ -1530,8 +1655,8 @@ FILE: .\modules\projects\add-files.view.js
 import { ServerTarget } from '../../core/server.js';
 import { Button } from '../../components/buttons.js';
 import { Toast } from '../../components/toast.js';
+import { SearchSelect } from '../../components/search-select.js'; // <-- NEW IMPORT
 
-// --- LUCIDE ICONS (Inline SVGs for maximum robustness, zero external dependencies) ---
 const Icons = {
   menu: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`,
   upload: `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500 mb-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>`,
@@ -1543,7 +1668,7 @@ export default {
   render() {
     return `
       <!-- Top Bar -->
-      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-40 shadow-sm">
+      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-50 shadow-sm">
         <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">
           ${Icons.menu}
         </button>
@@ -1551,18 +1676,15 @@ export default {
       </header>
 
       <div class="p-5 pb-8 animate-fade-up">
-        <form id="upload-form" class="space-y-6">
+        <form id="upload-form" class="space-y-6 relative">
           
-          <!-- Project Selection -->
-          <div>
-            <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Select Project</label>
-            <select id="project-id" class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all font-medium" required>
-              <option value="" disabled selected>Loading projects...</option>
-            </select>
+          <!-- Project Selection with Z-Index for Dropdown -->
+          <div class="relative z-40">
+            ${SearchSelect.render('project-id', 'Select Project', 'Type 3+ letters to search...')}
           </div>
 
           <!-- Camera / File Input UI -->
-          <div>
+          <div class="relative z-10">
             <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Attach Media & Documents</label>
             <input type="file" id="camera-input" multiple class="hidden">
             
@@ -1574,7 +1696,7 @@ export default {
           </div>
 
           <!-- Dynamic Preview Area -->
-          <div id="preview-container" class="hidden">
+          <div id="preview-container" class="hidden relative z-10">
             <div class="flex items-center justify-between mb-2">
                 <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider">Selected Files</h3>
                 <span id="file-count" class="text-xs font-bold bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full">0</span>
@@ -1583,7 +1705,7 @@ export default {
           </div>
 
           <!-- Submit -->
-          <div class="pt-4">
+          <div class="pt-4 relative z-10">
             ${Button('Upload Files', 'upload-btn')}
           </div>
         </form>
@@ -1595,7 +1717,6 @@ export default {
     document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
 
     const form = document.getElementById('upload-form');
-    const projectDropdown = document.getElementById('project-id');
     const cameraInput = document.getElementById('camera-input');
     const cameraTrigger = document.getElementById('camera-trigger');
     const fileList = document.getElementById('file-list');
@@ -1603,26 +1724,29 @@ export default {
     const fileCount = document.getElementById('file-count');
     const uploadBtn = document.getElementById('upload-btn');
 
-    // STATE: This array holds all accumulated files across multiple clicks
     let selectedFiles = [];
 
     // ==========================================
-    // 1. FETCH PROJECTS ON LOAD
+    // 1. INITIALIZE SEARCH SELECT
     // ==========================================
-    const ProjectsAPI = new ServerTarget('Projects'); 
-    const projectsList = await ProjectsAPI.call('getProjectsList');
-
-    if (projectsList && projectsList.length > 0) {
-      projectDropdown.innerHTML = `<option value="" disabled selected>Select a project...</option>`;
-      projectsList.forEach(proj => {
-        projectDropdown.innerHTML += `<option value="${proj.project_id}">${proj.fi_project_id} - ${proj.name}</option>`;
-      });
-    } else {
-      projectDropdown.innerHTML = `<option value="" disabled selected>No active projects found</option>`;
-    }
+    const projSelect = SearchSelect.init('project-id', { // (or 'global-project')
+        isMulti: false,
+        minSearchChars: 0,   // <-- CHANGE THIS TO 0: Opens dropdown instantly on click
+        privacyMode: true,   // Keeps the names hidden until 3 chars are typed
+        fetchFunction: async () => {
+            const ProjectsAPI = new ServerTarget('Projects'); 
+            const list = await ProjectsAPI.call('getProjectsList');
+            return list.map(p => ({ 
+                id: p.project_id, 
+                title: p.fi_project_id, 
+                subtitle: p.name,       
+                raw: p 
+            }));
+        }
+    });
 
     // ==========================================
-    // 2. CAMERA & UI LOGIC (WITH STATE)
+    // 2. CAMERA & UI LOGIC
     // ==========================================
     cameraTrigger.addEventListener('click', () => cameraInput.click());
 
@@ -1631,31 +1755,24 @@ export default {
       if (newFiles.length === 0) return;
 
       newFiles.forEach(file => {
-        // Generate a unique ID for rendering/deleting
         const id = Date.now().toString(36) + Math.random().toString(36).substr(2);
-        
-        // Create an Object URL to preview images
         const isImage = file.type.startsWith('image/');
         const previewUrl = isImage ? URL.createObjectURL(file) : null;
         
-        // Push object to our state array
         selectedFiles.push({
           id: id,
           file: file,
-          customName: file.name, // Defaults to original name
+          customName: file.name,
           isImage: isImage,
           previewUrl: previewUrl,
           size: (file.size / 1024 / 1024).toFixed(2)
         });
       });
 
-      // VERY IMPORTANT: Clear the input so you can select the exact same file again if needed
       cameraInput.value = ''; 
-      
       renderFileList();
     });
 
-    // Function to draw the UI based on the `selectedFiles` array
     const renderFileList = () => {
       fileList.innerHTML = '';
       
@@ -1664,22 +1781,16 @@ export default {
         fileCount.innerText = selectedFiles.length;
         
         selectedFiles.forEach(item => {
-          // HTML template for each file
           const li = document.createElement('li');
           li.className = 'bg-white border border-gray-200 p-2.5 rounded-xl flex items-center gap-3 shadow-sm relative transition-all';
           li.innerHTML = `
-            <!-- Thumbnail preview -->
             <div class="w-12 h-12 flex-shrink-0 bg-gray-50 rounded-lg border border-gray-100 overflow-hidden flex items-center justify-center">
               ${item.isImage ? `<img src="${item.previewUrl}" class="w-full h-full object-cover">` : Icons.file}
             </div>
-            
-            <!-- Rename Input -->
             <div class="flex-1 min-w-0 flex flex-col justify-center">
               <input type="text" data-id="${item.id}" value="${item.customName}" class="rename-input w-full text-sm font-bold text-gray-800 bg-transparent border-b border-transparent focus:border-blue-500 focus:outline-none transition-colors truncate pb-0.5" placeholder="File name">
               <span class="text-xs text-gray-400 font-medium">${item.size} MB</span>
             </div>
-            
-            <!-- Remove Button -->
             <button type="button" data-id="${item.id}" class="delete-btn p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors mr-1">
               ${Icons.trash}
             </button>
@@ -1687,7 +1798,6 @@ export default {
           fileList.appendChild(li);
         });
 
-        // Attach listeners for renaming
         document.querySelectorAll('.rename-input').forEach(input => {
           input.addEventListener('input', (e) => {
             const fileItem = selectedFiles.find(f => f.id === e.target.getAttribute('data-id'));
@@ -1695,33 +1805,31 @@ export default {
           });
         });
 
-        // Attach listeners for deleting
         document.querySelectorAll('.delete-btn').forEach(btn => {
           btn.addEventListener('click', (e) => {
             const idToRemove = e.currentTarget.getAttribute('data-id');
-            // Cleanup memory for image preview
             const fileToRemove = selectedFiles.find(f => f.id === idToRemove);
             if (fileToRemove && fileToRemove.isImage) URL.revokeObjectURL(fileToRemove.previewUrl);
             
-            // Remove from array and re-render
             selectedFiles = selectedFiles.filter(f => f.id !== idToRemove);
             renderFileList();
           });
         });
-
       } else {
         previewContainer.classList.add('hidden');
       }
     };
 
     // ==========================================
-    // 3. EXACT UPLOAD PAYLOAD LOGIC
+    // 3. UPLOAD LOGIC
     // ==========================================
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       
-      const projectId = projectDropdown.value;
-      if (!projectId) return Toast.show("Please select a project", true);
+      const selectedProj = projSelect.getSelected();
+      if (selectedProj.length === 0) return Toast.show("Please select a project", true);
+      const projectId = selectedProj[0].id;
+      
       if (selectedFiles.length === 0) return Toast.show("Please attach at least one file", true);
 
       uploadBtn.innerText = "Uploading...";
@@ -1729,22 +1837,16 @@ export default {
       uploadBtn.classList.add('opacity-75');
 
       const formData = new FormData();
-      
       formData.append('project_id', projectId);
       formData.append('download_count', '0'); 
       formData.append('generate_project_access', 'true'); 
       
-      // Append files using their custom names
       selectedFiles.forEach(item => {
         let finalName = item.customName.trim() || 'unnamed_file';
-        
-        // Smart rename: Ensure the file extension is maintained even if user deletes it
         const originalExt = '.' + item.file.name.split('.').pop();
         if (!finalName.toLowerCase().endsWith(originalExt.toLowerCase())) {
            finalName += originalExt;
         }
-
-        // JS FormData allows overriding the filename as the 3rd parameter!
         formData.append('files[]', item.file, finalName); 
       });
 
@@ -1754,11 +1856,13 @@ export default {
       if (result) {
         Toast.show("Files securely uploaded!", false);
         
-        // Cleanup UI & memory after successful upload
         selectedFiles.forEach(f => { if (f.isImage) URL.revokeObjectURL(f.previewUrl); });
         selectedFiles = [];
         renderFileList();
+        
+        // Reset both the standard form and the custom search component
         form.reset();
+        projSelect.clear();
       }
 
       uploadBtn.innerText = "Upload Files";
@@ -1926,19 +2030,35 @@ export default {
     // Call it programmatically and instantly on view load
     requestLocation();
 
-    // Initialize Components
     const ProjectsAPI = new ServerTarget('Projects');
     
-    const projSelect = SearchSelect.init('global-project', false, async () => {
-        const list = await ProjectsAPI.call('getProjectsList');
-        return list.map(p => ({ id: p.project_id, text: `${p.fi_project_id} - ${p.name}`, raw: p }));
+    const projSelect = SearchSelect.init('global-project', {
+        isMulti: false,
+        minSearchChars: 0, // Opens instantly
+        privacyMode: true, // Keeps names hidden until 3 chars typed
+        fetchFunction: async () => {
+            const list = await ProjectsAPI.call('getProjectsList');
+            return list.map(p => ({ 
+                id: p.project_id, 
+                title: p.fi_project_id, 
+                subtitle: p.name,
+                raw: p 
+            }));
+        }
     });
 
-    const empSelect = SearchSelect.init('test-employees', true, async () => {
-        // Mocking employee fetch. Replace with your actual endpoint class.
-        const EmployeesAPI = new ServerTarget('Employees');
-        const list = await EmployeesAPI.call('getEmployeeList') || []; 
-        return list.map(e => ({ id: e.employees_id, text: e.name }));
+    const empSelect = SearchSelect.init('test-employees', {
+        isMulti: true,
+        minSearchChars: 0,
+        privacyMode: false, // Employees don't need privacy hiding
+        fetchFunction: async () => {
+            const EmployeesAPI = new ServerTarget('Employees');
+            const list = await EmployeesAPI.call('getEmployeeList') || []; 
+            return list.map(e => ({ 
+                id: e.employees_id, 
+                title: e.name
+            }));
+        }
     });
 
     const media = MediaUploader.init('test-media');
@@ -2067,7 +2187,13 @@ export default {
         reader.onloadend = () => {
             const base64data = reader.result.split(',')[1];
             if(window.AppChannel) {
-                window.AppChannel.postMessage(JSON.stringify({ action: 'preview_pdf', base64: base64data, filename: name }));
+                // UPDATE HERE: Use the new sandbox command
+                window.AppChannel.postMessage(JSON.stringify({ 
+                    action: 'open_sandboxed_file', 
+                    base64: base64data, 
+                    filename: name,
+                    type: 'pdf' // Hardcoded to PDF for this specific screen
+                }));
             } else {
                 window.open(URL.createObjectURL(finalPdfBlob), '_blank');
             }
@@ -2169,9 +2295,19 @@ export default {
     const ProjectsAPI = new ServerTarget('Projects');
 
     // Initialize SearchSelect component
-    const projSelect = SearchSelect.init('global-project-files', false, async () => {
-        const list = await ProjectsAPI.call('getProjectsList');
-        return list.map(p => ({ id: p.project_id, text: `${p.fi_project_id} - ${p.name}` }));
+    const projSelect = SearchSelect.init('global-project-files', {
+        isMulti: false,
+        minSearchChars: 0, 
+        privacyMode: true,
+        fetchFunction: async () => {
+            const list = await ProjectsAPI.call('getProjectsList');
+            return list.map(p => ({ 
+                id: p.project_id, 
+                title: p.fi_project_id, 
+                subtitle: p.name,
+                raw: p 
+            }));
+        }
     });
 
     // Fetch and render files
@@ -2218,6 +2354,22 @@ FILE: .\styles\layout.css
 }
 .nav-btn.active { color: #3b82f6; }
 ::-webkit-scrollbar { display: none; }
+
+/* --- Custom Scrollbar for specific containers --- */
+.mini-scrollbar::-webkit-scrollbar { 
+  display: block; 
+  width: 6px; 
+}
+.mini-scrollbar::-webkit-scrollbar-track { 
+  background: transparent; 
+}
+.mini-scrollbar::-webkit-scrollbar-thumb { 
+  background-color: #cbd5e1; /* Tailwind slate-300 */
+  border-radius: 10px; 
+}
+.mini-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
 
 /* Example animation for future use */
 .fi-logo-path {

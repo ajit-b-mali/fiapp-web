@@ -8,6 +8,8 @@ import ProjectAddFileView from './modules/projects/add-files.view.js';
 import ProjectViewFilesView from './modules/projects/view-files.view.js';
 import ProjectReadingsView from './modules/projects/project-readings.view.js';
 import AttendanceView from './modules/attendance/attendance.view.js';
+import TravelExpenseView from './modules/travel-expense/travel-expense.view.js';
+import ExpenseHistoryView from './modules/travel-expense/expense-history.view.js';
 
 // Map Routes
 const routes = {
@@ -17,7 +19,8 @@ const routes = {
   'project-view-files': ProjectViewFilesView,
   'project-readings': ProjectReadingsView,
   'attendance': AttendanceView,
-  'travel-expense': { render: () => '<h1>Coming Soon</h1>' },
+  'travel-expense': TravelExpenseView,
+  'expense-history': ExpenseHistoryView,
   'purchase-bill': { render: () => '<h1>Coming Soon</h1>' }
 };
 
@@ -68,5 +71,12 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.clear();
     window.closeMenu();
     appRouter.navigateReplaceRoot('login');
+  });
+
+  document.getElementById('menu-offline-btn')?.addEventListener('click', () => {
+    if (window.AppChannel) {
+      window.AppChannel.postMessage(JSON.stringify({ action: 'open_offline_screen' }));
+    }
+    window.closeMenu();
   });
 });
