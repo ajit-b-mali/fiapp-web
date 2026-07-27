@@ -98,6 +98,7 @@ export default {
     // 2. LIVE CLOCK & HOURS CALCULATOR LOGIC
     // ==========================================
     const updateClock = () => {
+        if (!document.getElementById('live-time')) return;
         const now = new Date();
         document.getElementById('live-time').innerText = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
         document.getElementById('live-date').innerText = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });

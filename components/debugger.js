@@ -42,14 +42,18 @@ export const Debugger = {
         logsContainer.innerHTML = ''; 
     };
 
-    // Formatter for Objects/Arrays using native HTML collapsibles
     const formatArg = (arg) => {
+      if (arg instanceof Error) {
+          return `<span class="text-red-400 font-bold">${arg.name}: ${arg.message}</span><br><pre class="text-[10px] text-red-300/80 mt-1 whitespace-pre-wrap">${arg.stack}</pre>`;
+      }
       if (typeof arg === 'object' && arg !== null) {
         try {
           const isArray = Array.isArray(arg);
           const label = isArray ? `Array(${arg.length})` : `Object { ... }`;
           const jsonStr = JSON.stringify(arg, null, 2);
-          
+          if (jsonStr === '{}' && Object.keys(arg).length > 0) {
+              return `<span class="text-blue-300">[Complex Object]</span>`;
+          }
           return `
             <details class="mt-1 w-full">
               <summary class="cursor-pointer text-blue-400 hover:text-blue-300 font-bold select-none inline-block">${label}</summary>

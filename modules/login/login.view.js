@@ -104,13 +104,11 @@ export default {
         localStorage.setItem('emp_username', username);
         localStorage.setItem('emp_name', data.name || username);
         localStorage.setItem('emp_id', data.employees_id || '');
-        
-        Toast.show("Welcome back!", false);
+        localStorage.setItem('emp_photo', data.ProfilePhoto || ''); 
+        if (window.updateMenuUserInfo) window.updateMenuUserInfo();
         passwordInput.value = '';
-
-        // Navigate to the dashboard and clear the history stack
         router.navigateReplaceRoot('dashboard');
-      } 
+      }
       
       loginBtn.innerText = "Sign In";
       loginBtn.disabled = false;

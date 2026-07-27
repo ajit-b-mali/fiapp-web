@@ -93,6 +93,104 @@ export const API = {
     return response.blob();
   },
 
+  async downloadStream(endpoint, options = {}, onProgress) {
+    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const url = `${CONFIG.BASE_URL}${cleanEndpoint}`;
+
+    const response = await fetch(url, {
+        credentials: 'include',
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        },
+        ...options
+    });
+
+    if (!response.ok) {
+        throw new Error(`File not found (${response.status})`);
+    }
+
+    const contentLength = response.headers.get('content-length');
+    const total = contentLength ? parseInt(contentLength, 10) : 0;
+    let loaded = 0;
+
+    const reader = response.body.getReader();
+    const chunks = [];
+
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        if (onProgress) onProgress(loaded, total);
+    }
+
+    return new Blob(chunks);
+  },
+
+  uploadWithProgress(endpoint, formData, onProgress, options = {}) {
+    return new Promise((resolve) => {
+      const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+      const url = `${CONFIG.BASE_URL}${cleanEndpoint}`;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url, true);
+      xhr.withCredentials = true; // Matches 'include' in fetch
+
+      // Set default headers
+      xhr.setRequestHeader('Accept', 'application/json');
+      if (options.headers) {
+        for (const [key, value] of Object.entries(options.headers)) {
+          xhr.setRequestHeader(key, value);
+        }
+      }
+
+      // 1. Monitor Upload Progress
+      if (onProgress && xhr.upload) {
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            onProgress(e.loaded, e.total);
+          }
+        };
+      }
+
+      // 2. Handle Response
+      xhr.onload = () => {
+        try {
+          const json = JSON.parse(xhr.responseText);
+          
+          if (xhr.status >= 200 && xhr.status < 300) {
+            if (json.status === 'error' || json.status === 'failed') {
+              console.error(`[API Logic Error] ${cleanEndpoint}`, json);
+              Toast.show(json.message || "Upload failed", true, json.debug || '');
+              resolve(null);
+            } else {
+              if (CONFIG.LOG_NETWORK) console.info(`[API Success] ${cleanEndpoint}:`, json);
+              resolve(json.data !== undefined ? json.data : json);
+            }
+          } else {
+            console.error(`[API HTTP Error] ${cleanEndpoint}`, json);
+            Toast.show(json.message || `HTTP Error ${xhr.status}`, true, json.debug || '');
+            resolve(null);
+          }
+        } catch (err) {
+          console.error(`[API Parse Error] ${cleanEndpoint}`, xhr.responseText);
+          Toast.show("Server Error: Invalid Response format.", true);
+          resolve(null);
+        }
+      };
+
+      // 3. Handle Network Failure
+      xhr.onerror = () => {
+        console.error(`[API Network Error] ${cleanEndpoint}`);
+        Toast.show("Network connection failed during upload.", true);
+        resolve(null);
+      };
+
+      xhr.send(formData);
+    });
+  },
+
   get(endpoint) { 
     return this.request(endpoint, { method: 'GET' }); 
   },
@@ -105,10 +203,11 @@ export const API = {
     return this.download(endpoint, { method: 'POST', body: JSON.stringify(bodyData) });
   },
 
+  postDownloadStream(endpoint, bodyData, onProgress, signal) {
+    return this.downloadStream(endpoint, { method: 'POST', body: JSON.stringify(bodyData), signal: signal }, onProgress);
+  },
+
   postFormData(endpoint, formData) {
-    return this.request(endpoint, {
-      method: 'POST',
-      body: formData
-    });
+    return this.request(endpoint, { method: 'POST', body: formData });
   }
 };

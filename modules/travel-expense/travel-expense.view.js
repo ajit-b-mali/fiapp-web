@@ -3,6 +3,7 @@ import { ServerTarget } from '../../core/server.js';
 import { Toast } from '../../components/toast.js';
 import { Button } from '../../components/buttons.js';
 import { SearchSelect } from '../../components/search-select.js';
+import { DynamicUploader } from '../../components/dynamic-uploader.js';
 
 const Icons = {
   menu: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`,
@@ -72,21 +73,8 @@ export default {
               </div>
           </div>
 
-          <!-- Receipt Image Upload -->
-          <div class="relative z-10">
-            <label class="block text-xs font-bold text-gray-700 mb-1.5 ml-1">Receipt Image</label>
-            <input type="file" id="receipt-input" accept="image/*" class="hidden">
-            
-            <div id="receipt-trigger" class="w-full h-32 border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50 flex flex-col items-center justify-center cursor-pointer active:bg-blue-100 transition-colors overflow-hidden relative">
-              <div id="receipt-placeholder" class="flex flex-col items-center justify-center pointer-events-none">
-                  ${Icons.upload}
-                  <p class="text-sm font-bold text-blue-900">Tap to scan/attach receipt</p>
-              </div>
-              <img id="receipt-preview" class="hidden w-full h-full object-cover absolute inset-0 pointer-events-none">
-            </div>
-            <button type="button" id="clear-receipt-btn" class="hidden w-full mt-2 text-xs font-bold text-red-500 hover:text-red-700 py-2 transition-colors">Remove Image</button>
-          </div>
-
+          ${DynamicUploader.render('expense-uploader', 'Receipt Image', false)}
+          
           <div class="pt-2 relative z-10">
             ${Button('Submit Expense', 'submit-btn')}
           </div>
@@ -140,6 +128,14 @@ export default {
     let allEmployees = [];
     let selectedImageFile = null;
     const currentEmpId = localStorage.getItem('emp_id');
+
+    const uploader = DynamicUploader.init('expense-uploader', {
+        maxFiles: 1, 
+        accept: 'image/*',
+        encryption: true,
+        uploadFolder: 'Trip_Expenses/',
+        compressImages: false
+    });
 
     // ==========================================
     // 1. GENERATE FI TRIP EXPENSE ID
@@ -283,47 +279,31 @@ export default {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        // VALIDATION
+        // Validation
         const selectedTrip = tripSelect.getSelected();
-        if (selectedTrip.length === 0) return Toast.show("Please select a valid Trip.", true);
-        
         const selectedType = typeSelect.getSelected();
-        if (selectedType.length === 0) return Toast.show("Please select an Expense Type.", true);
-        
-        if (selectedType[0].id === 'Miscellaneous' && !noteInput.value.trim()) {
-            return Toast.show("A note is mandatory for Miscellaneous expenses.", true);
-        }
-
         const selectedPaidBy = paidBySelect.getSelected();
-        if (selectedPaidBy.length === 0) return Toast.show("Please select who paid.", true);
         
-        if (!amountInput.value || parseFloat(amountInput.value) <= 0) return Toast.show("Please enter a valid amount.", true);
-        if (!selectedImageFile) return Toast.show("Please attach a receipt image.", true);
-
+        // Use uploader.getFiles() to check if file exists
+        if (uploader.getFiles().length === 0) return Toast.show("Please attach a receipt image.", true);
+        
         submitBtn.innerText = "Submitting...";
         submitBtn.disabled = true;
-        submitBtn.classList.add('opacity-75');
 
         try {
             const fi_expense_id = generateExpenseId(); 
             
-            // STEP 1: Upload Physical File via Index
-            const uploadFormData = new FormData();
-            const ext = '.' + selectedImageFile.name.split('.').pop();
-            const finalImageName = `receipt_${fi_expense_id}${ext}`;
-            
-            uploadFormData.append('files[]', selectedImageFile, finalImageName);
+            // Rename the file dynamically in the state before uploading
+            const filesState = uploader.getFiles();
+            const ext = '.' + filesState[0].file.name.split('.').pop();
+            filesState[0].customName = `receipt_${fi_expense_id}${ext}`;
 
-            const IndexAPI = new ServerTarget('Index');
-            const uploadResult = await IndexAPI.upload(uploadFormData, '../Upload/Trip_Expenses/', true, false);
+            // Component handles the file upload to Index.php
+            const uploadSuccess = await uploader.startUpload();
 
-            if (!uploadResult || uploadResult.status !== 'success') {
-                throw new Error("Failed to upload the receipt image securely.");
-            }
+            if (!uploadSuccess) throw new Error("Failed to upload the receipt image securely.");
 
-            const savedImageName = uploadResult.newFileName || uploadResult.savedFilesMeta[0].filename || finalImageName;
-
-            // STEP 2: Save the Expense Record via Accounts
+            // Step 2: Save the database record via Accounts API
             const AccountsAPI = new ServerTarget('Accounts');
             const expensePayload = {
                 fi_trip_expense_id: fi_expense_id,
@@ -334,32 +314,27 @@ export default {
                 paid_date: dateInput.value,
                 amount: parseFloat(amountInput.value).toFixed(2),
                 created_by: currentEmpId,
-                image_name: savedImageName 
+                image_name: filesState[0].customName 
             };
 
             const dbResult = await AccountsAPI.call('submitTripExpense', expensePayload);
 
             if (dbResult) {
-                // RESET FORM
                 form.reset();
                 tripSelect.clear();
                 typeSelect.clear();
                 paidBySelect.clear();
-                clearReceiptBtn.click();
-                dateInput.value = new Date().toISOString().split('T')[0];
-                noteAsterisk.classList.add('hidden');
+                uploader.clear();
                 
-                // SHOW SUCCESS MODAL WITH EXPENSE CODE
                 successCodeDisplay.innerText = fi_expense_id;
                 successModal.classList.remove('hidden');
                 successModal.classList.add('flex');
             }
         } catch (error) {
-            Toast.show(error.message || "An error occurred during submission.", true);
+            Toast.show(error.message, true);
         } finally {
             submitBtn.innerText = "Submit Expense";
             submitBtn.disabled = false;
-            submitBtn.classList.remove('opacity-75');
         }
     });
 

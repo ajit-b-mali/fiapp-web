@@ -3,7 +3,7 @@ import { ServerTarget } from '../core/server.js';
 import { Toast } from './toast.js';
 
 const Icons = {
-    pdf: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-red-500"><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 18a2 2 0 1 0-4 0v-4h4Z"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/></svg>`,
+    pdf: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-red-500"><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15 18a2 2 0 1 0-4 0v-4h4Z"/><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2-2V7Z"/></svg>`,
     image: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-500"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`,
     file: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-500"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>`,
     download: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
@@ -26,21 +26,20 @@ export const CloudFileManager = {
         }
     },
 
-    // NEW: Remove deleted files from JS storage
     removeFromOfflineRegistry(id) {
         let reg = this.getOfflineRegistry();
         reg = reg.filter(item => String(item) !== String(id));
         localStorage.setItem('fi_offline_registry_web', JSON.stringify(reg));
     },
 
-    // NEW: Sync web registry directly with Flutter's actual files on disk
     syncOfflineRegistry(validIdsArray) {
         const strIds = validIdsArray.map(id => String(id));
         localStorage.setItem('fi_offline_registry_web', JSON.stringify(strIds));
     },
 
     cleanName(filename, extension) {
-        let name = filename.replace(/^\d+_\d+_\d+_/, '');
+        let name = filename.replace(/^(?:\d+_){2,3}/, '');
+        
         if (name.endsWith('.enc')) {
             name = name.slice(0, -4) + '.' + extension;
         } else if (!name.endsWith('.' + extension)) {
@@ -56,7 +55,9 @@ export const CloudFileManager = {
         return 'file';
     },
 
-    renderList(containerId, rawFilesArray) {
+    renderList(containerId, rawFilesArray, options = {}) {
+        const { encryption = true } = options;
+
         const container = document.getElementById(containerId);
         container.innerHTML = '';
 
@@ -95,29 +96,42 @@ export const CloudFileManager = {
             }
 
             const li = document.createElement('li');
-            li.className = `bg-white border border-gray-200 p-2 rounded-xl flex items-center justify-between shadow-sm transition-colors mb-3`;
+            li.className = `bg-white border border-gray-200 p-2 rounded-xl flex flex-col shadow-sm transition-colors mb-3`;
             
             li.innerHTML = `
-                <div class="flex items-center gap-3 overflow-hidden flex-1 cursor-pointer file-click-target hover:bg-gray-50 active:bg-blue-50 rounded-lg p-2 transition-colors">
-                    ${icon}
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm font-bold text-gray-800 truncate">${cleanName}</p>
-                        <p class="text-[11px] font-semibold text-gray-400 mt-0.5 flex items-center gap-2">
-                            <span>${f.createdate}</span>
-                            <span id="badge-${f.file_sync_id}">${badgeHtml}</span>
-                        </p>
+                <div class="flex items-center justify-between w-full">
+                    <div class="flex items-center gap-3 overflow-hidden flex-1 cursor-pointer file-click-target hover:bg-gray-50 active:bg-blue-50 rounded-lg p-2 transition-colors">
+                        ${icon}
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-bold text-gray-800 truncate">${cleanName}</p>
+                            <p class="text-[11px] font-semibold text-gray-400 mt-0.5 flex items-center gap-2">
+                                <span>${f.createdate}</span>
+                                <span id="badge-${f.file_sync_id}">${badgeHtml}</span>
+                            </p>
+                        </div>
+                    </div>
+                    ${actionBtnHtml ? `<div class="flex-shrink-0 flex items-center border-l border-gray-100 pl-2 ml-1 pr-1">${actionBtnHtml}</div>` : ''}
+                </div>
+                
+                <!-- NEW: Dynamic Progress Container -->
+                <div class="progress-container hidden w-full px-2 pb-2">
+                    <div class="flex justify-between items-center mb-1 mt-1">
+                        <span class="progress-text text-[10px] font-bold text-blue-600">0%</span>
+                        <button type="button" class="cancel-btn text-[10px] font-bold text-red-500 bg-red-50 px-2 py-0.5 rounded shadow-sm active:bg-red-100">Cancel</button>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                        <div class="progress-bar bg-blue-600 h-1.5 rounded-full transition-all duration-200" style="width: 0%"></div>
                     </div>
                 </div>
-                ${actionBtnHtml ? `<div class="flex-shrink-0 flex items-center border-l border-gray-100 pl-2 ml-1 pr-1">${actionBtnHtml}</div>` : ''}
             `;
 
-            li.querySelector('.file-click-target').onclick = () => this.handleFileClick(f, cleanName, isOnDevice, isOnline);
+            li.querySelector('.file-click-target').onclick = () => this.handleFileClick(f, cleanName, isOnDevice, isOnline, encryption, li);
 
             const downloadBtn = li.querySelector('.offline-download-btn');
             if (downloadBtn) {
                 downloadBtn.onclick = (e) => {
                     e.stopPropagation();
-                    this.handleExplicitDownload(f, cleanName, li);
+                    this.handleExplicitDownload(f, cleanName, li, encryption);
                 };
             }
 
@@ -125,7 +139,8 @@ export const CloudFileManager = {
         });
     },
 
-    async handleFileClick(file, cleanName, isOnDevice, isOnline, encryption) {
+    // Note: Parameter sequence updated to gracefully accept the liElement
+    async handleFileClick(file, cleanName, isOnDevice, isOnline, encryption = true, liElement = null) {
         const ext = file.extension.toLowerCase();
         const type = this.getFileType(ext);
 
@@ -143,14 +158,43 @@ export const CloudFileManager = {
         }
 
         if (isOnline) {
-            Toast.show("Buffering secure file...", false);
+            let abortController = new AbortController();
+            const progContainer = liElement ? liElement.querySelector('.progress-container') : null;
+            
+            if (progContainer) {
+                progContainer.classList.remove('hidden');
+                liElement.querySelector('.progress-bar').style.width = '0%';
+                liElement.querySelector('.progress-text').innerText = 'Starting...';
+                liElement.querySelector('.cancel-btn').onclick = (e) => {
+                    e.stopPropagation();
+                    abortController.abort();
+                };
+            }
+
             try {
-                const blob = await ServerTarget.download({
+                const blob = await ServerTarget.downloadStream({
                     file: file.filename,
                     path: '../Upload/' + file.parent,
                     encryption: encryption,
                     extension: file.extension
-                });
+                }, (loaded, total) => {
+                    if (liElement) {
+                        const progText = liElement.querySelector('.progress-text');
+                        const progBar = liElement.querySelector('.progress-bar');
+                        // Show % if total size known, otherwise fallback to exact MB string
+                        if (total > 0) {
+                            const pct = Math.round((loaded / total) * 100);
+                            progText.innerText = `${pct}%`;
+                            progBar.style.width = `${pct}%`;
+                        } else {
+                            const mb = (loaded / (1024 * 1024)).toFixed(2);
+                            progText.innerText = `${mb} MB`;
+                            progBar.style.width = '100%';
+                        }
+                    }
+                }, abortController.signal);
+                
+                if (progContainer) progContainer.classList.add('hidden');
                 
                 const reader = new FileReader();
                 reader.readAsDataURL(blob);
@@ -168,13 +212,15 @@ export const CloudFileManager = {
                     }
                 };
             } catch(e) {
-                console.error("View Error:", e);
-                Toast.show("Error fetching secure file.", true);
+                if (progContainer) progContainer.classList.add('hidden');
+                if (e.name !== 'AbortError') {
+                    console.error("View Error:", e);
+                    Toast.show("Error fetching secure file.", true);
+                }
             }
             return;
         }
 
-        Toast.show("Requesting file from local server...", false);
         const IndexAPI = new ServerTarget('Index');
         const res = await IndexAPI.call('postRequestFileSync', { file_sync_id: file.file_sync_id });
         
@@ -183,11 +229,10 @@ export const CloudFileManager = {
             if (badgeContainer) {
                 badgeContainer.innerHTML = `<span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">Syncing (~15m)</span>`;
             }
-            Toast.show("Sync requested! Check back in 15 minutes.", false);
         }
     },
 
-    async handleExplicitDownload(file, cleanName, liElement) {
+    async handleExplicitDownload(file, cleanName, liElement, encryption = true) {
         if (!window.AppChannel) {
             return Toast.show("Offline caching requires the FI Mobile App.", true);
         }
@@ -206,15 +251,42 @@ export const CloudFileManager = {
         btn.disabled = true;
         btn.innerHTML = Icons.spinner;
         
-        Toast.show("Saving securely to device...", false);
+        let abortController = new AbortController();
+        const progContainer = liElement ? liElement.querySelector('.progress-container') : null;
+        
+        if (progContainer) {
+            progContainer.classList.remove('hidden');
+            liElement.querySelector('.progress-bar').style.width = '0%';
+            liElement.querySelector('.progress-text').innerText = 'Starting...';
+            liElement.querySelector('.cancel-btn').onclick = (e) => {
+                e.stopPropagation();
+                abortController.abort();
+            };
+        }
 
         try {
-            const blob = await ServerTarget.download({
+            const blob = await ServerTarget.downloadStream({
                 file: file.filename,
                 path: '../Upload/' + file.parent,
-                encryption: true,
+                encryption: encryption,
                 extension: file.extension
-            });
+            }, (loaded, total) => {
+                if (liElement) {
+                    const progText = liElement.querySelector('.progress-text');
+                    const progBar = liElement.querySelector('.progress-bar');
+                    if (total > 0) {
+                        const pct = Math.round((loaded / total) * 100);
+                        progText.innerText = `${pct}%`;
+                        progBar.style.width = `${pct}%`;
+                    } else {
+                        const mb = (loaded / (1024 * 1024)).toFixed(2);
+                        progText.innerText = `${mb} MB`;
+                        progBar.style.width = '100%';
+                    }
+                }
+            }, abortController.signal);
+            
+            if (progContainer) progContainer.classList.add('hidden');
             
             const reader = new FileReader();
             reader.readAsDataURL(blob);
@@ -239,16 +311,19 @@ export const CloudFileManager = {
                 const actionContainer = btn.parentElement;
                 actionContainer.innerHTML = `<div class="p-2 text-purple-600 bg-purple-50 rounded-lg ml-2" title="Saved Offline">${Icons.device}</div>`;
                 
-                liElement.querySelector('.file-click-target').onclick = () => this.handleFileClick(file, cleanName, true, true);
+                liElement.querySelector('.file-click-target').onclick = () => this.handleFileClick(file, cleanName, true, true, true, liElement);
             };
         } catch(e) {
-            console.error("Download Error:", e);
-            Toast.show("Error saving file for offline access.", true);
+            if (progContainer) progContainer.classList.add('hidden');
             btn.disabled = false;
             btn.innerHTML = Icons.download;
+            
+            if (e.name !== 'AbortError') {
+                console.error("Download Error:", e);
+                Toast.show("Error saving file for offline access.", true);
+            }
         }
     }
 };
 
-// Make Globally Available for Flutter JS Calls
 window.CloudFileManager = CloudFileManager;

@@ -54,6 +54,7 @@ export class Router {
     const view = this.routes[path];
     if (view) {
       this.contentDiv.innerHTML = `<div class="animate-fade-up">${view.render()}</div>`;
+      if (window.lucide) window.lucide.createIcons();
       if (view.init) view.init(this);
       this.updateActiveTab(path);
     } else {
@@ -62,6 +63,31 @@ export class Router {
   }
 
   updateActiveTab(path) {
-    // Intentionally left blank for now
+    // 1. Clear previous active styles from all buttons
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.remove('bg-blue-50', 'text-blue-700', 'font-black');
+      btn.classList.add('text-gray-500', 'font-semibold');
+      
+      // Reset the dot indicator if it exists
+      const dot = btn.querySelector('span');
+      if(dot) dot.classList.replace('bg-blue-500', 'bg-gray-300');
+    });
+
+    // 2. Find current button and highlight it
+    const activeBtn = document.querySelector(`.nav-btn[data-target="${path}"]`);
+    if (activeBtn) {
+      activeBtn.classList.remove('text-gray-500', 'font-semibold');
+      activeBtn.classList.add('bg-blue-50', 'text-blue-700', 'font-black');
+      
+      // Highlight the dot indicator
+      const dot = activeBtn.querySelector('span');
+      if(dot) dot.classList.replace('bg-gray-300', 'bg-blue-500');
+
+      // 3. Auto-expand the parent accordion group
+      const parentGroup = activeBtn.closest('.menu-group');
+      if (parentGroup) {
+        parentGroup.classList.add('is-open');
+      }
+    }
   }
 }

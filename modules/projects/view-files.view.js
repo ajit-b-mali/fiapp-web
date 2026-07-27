@@ -3,32 +3,37 @@ import { ServerTarget } from '../../core/server.js';
 import { SearchSelect } from '../../components/search-select.js';
 import { CloudFileManager } from '../../components/cloud-file-manager.js';
 
-const Icons = {
-  menu: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`
-};
-
 export default {
   render() {
     return `
-      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-40 shadow-sm">
+      <!-- Fixed Header -->
+      <header class="bg-white px-5 py-4 flex items-center gap-3 sticky top-0 z-50 shadow-sm h-[68px]">
         <button id="hamburger-btn" class="p-2 -ml-2 text-gray-700 active:scale-95 transition-transform">
-          ${Icons.menu}
+          <i data-lucide="menu" class="w-7 h-7"></i>
         </button>
         <h1 class="text-xl font-extrabold text-gray-900">Project Files</h1>
       </header>
 
-      <!-- Searchable Project Selector -->
-      <div class="px-5 pt-5 bg-gray-50 border-b border-gray-200 pb-4">
+      <!-- FIX: z-40 ensures it overlaps the z-30 tabs below it, but scrolls underneath the z-50 header -->
+      <div class="px-5 pt-5 bg-gray-50 border-b border-gray-200 pb-4 relative z-40">
         ${SearchSelect.render('global-project-files', 'Select Project', 'Type 3+ letters to search...')}
       </div>
 
-      <div class="p-5 pb-8 animate-fade-up">
-        <div id="files-container" class="space-y-3">
-          <!-- Empty State -->
-          <div id="empty-state" class="text-center py-10 text-gray-400 font-medium">Select a project to view available files.</div>
-          
-          <!-- Cloud File Manager Target -->
-          <ul id="file-list" class="space-y-3 hidden"></ul>
+      <!-- FIX: z-30 stays below the dropdown, and completely sticks under the 68px header -->
+      <div class="flex border-b border-gray-200 bg-white sticky top-[68px] z-30 shadow-sm">
+        <button id="tab-gallery" class="flex-1 py-3.5 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors">Gallery</button>
+        <button id="tab-files" class="flex-1 py-3.5 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors">Documents</button>
+      </div>
+
+      <div class="p-5 pb-8 animate-fade-up relative z-10">
+        <div id="empty-state" class="text-center py-10 text-gray-400 font-medium">Select a project to view available files.</div>
+        
+        <div id="view-gallery" class="hidden">
+            <ul id="gallery-list" class="space-y-3"></ul>
+        </div>
+
+        <div id="view-files" class="hidden">
+            <ul id="file-list" class="space-y-3"></ul>
         </div>
       </div>
     `;
@@ -38,11 +43,28 @@ export default {
     document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
 
     const emptyState = document.getElementById('empty-state');
-    const fileList = document.getElementById('file-list');
+    
+    const tabGallery = document.getElementById('tab-gallery');
+    const tabFiles = document.getElementById('tab-files');
+    const viewGallery = document.getElementById('view-gallery');
+    const viewFiles = document.getElementById('view-files');
+
+    tabGallery.onclick = () => {
+        tabGallery.className = "flex-1 py-3.5 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors";
+        tabFiles.className = "flex-1 py-3.5 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors";
+        viewGallery.classList.remove('hidden'); 
+        viewFiles.classList.add('hidden');
+    };
+
+    tabFiles.onclick = () => {
+        tabFiles.className = "flex-1 py-3.5 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors";
+        tabGallery.className = "flex-1 py-3.5 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors";
+        viewFiles.classList.remove('hidden'); 
+        viewGallery.classList.add('hidden');
+    };
 
     const ProjectsAPI = new ServerTarget('Projects');
 
-    // Initialize SearchSelect component
     const projSelect = SearchSelect.init('global-project-files', {
         isMulti: false,
         minSearchChars: 0, 
@@ -58,15 +80,14 @@ export default {
         }
     });
 
-    // Fetch and render files
     const loadFiles = async () => {
       const selected = projSelect.getSelected();
       if (selected.length === 0) return;
       
       emptyState.innerText = "Loading files...";
       emptyState.classList.remove('hidden');
-      fileList.classList.add('hidden');
-      fileList.innerHTML = '';
+      viewGallery.classList.add('hidden');
+      viewFiles.classList.add('hidden');
 
       const files = await ProjectsAPI.call('getProjectFiles', { project_id: selected[0].id });
 
@@ -76,15 +97,20 @@ export default {
       }
 
       emptyState.classList.add('hidden');
-      fileList.classList.remove('hidden');
+      
+      if (tabGallery.classList.contains('text-blue-600')) viewGallery.classList.remove('hidden');
+      else viewFiles.classList.remove('hidden');
 
-      // Hand off rendering, parsing, and native downloading to the shared component
-      CloudFileManager.renderList('file-list', files);
+      const imgExts = ['jpg', 'jpeg', 'png', 'webp'];
+      const galleryFiles = files.filter(f => imgExts.includes(f.extension.toLowerCase()));
+      const docFiles = files.filter(f => !imgExts.includes(f.extension.toLowerCase()));
+
+      CloudFileManager.renderList('gallery-list', galleryFiles, { encryption: true });
+      CloudFileManager.renderList('file-list', docFiles, { encryption: true });
     };
 
-    // Trigger load when project selection changes
     document.getElementById('input-global-project-files').addEventListener('blur', () => {
-        setTimeout(loadFiles, 300); // Allow click selection to register before fetching
+        setTimeout(loadFiles, 300); 
     });
   }
 };

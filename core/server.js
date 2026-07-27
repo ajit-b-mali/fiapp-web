@@ -49,12 +49,40 @@ export class ServerTarget {
     return await API.postFormData(SERVER_URL, formData);
   }
 
+  async upload(formData, path = '../Upload/Data', dbentry = false, encryption = false, onProgress = null) {
+    formData.append('targetpage', this.targetpage);
+    formData.append('path', path);
+    formData.append('dbentry', dbentry);
+    formData.append('encryption', encryption); 
+    formData.append('download_count', 0);
+    formData.append('timestamp', new Date().getTime());
+    
+    if (!formData.has('funCall')) {
+      formData.append('funCall', 'FileUpload'); 
+    }
+
+    // If a progress callback is provided, route it to XHR. Otherwise, fallback to standard fetch.
+    if (onProgress) {
+      return await API.uploadWithProgress(SERVER_URL, formData, onProgress);
+    }
+    
+    return await API.postFormData(SERVER_URL, formData);
+  }
+
   static download(params = {}) {
       return API.postDownload(SERVER_URL, {
           targetpage: "Index",
           funCall: "FileDownload",
           ...params
       });
+  }
+
+  static downloadStream(params = {}, onProgress, signal) {
+      return API.postDownloadStream(SERVER_URL, {
+          targetpage: "Index",
+          funCall: "FileDownload",
+          ...params
+      }, onProgress, signal);
   }
 }
 

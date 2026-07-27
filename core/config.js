@@ -16,6 +16,12 @@ export const CONFIG = {
     prod: 'https://ferrites-india.com'
   },
 
+  get PROFILE_PHOTO_PATH() {
+    return CONFIG.ENV === 'dev' 
+      ? 'https://ferrites-india.com/FIProjScripts/Dev/' 
+      : 'https://ferrites-india.com/FIProjScripts/Dev/';
+  },
+
   get BASE_URL() {
     return this.ENV === 'dev' ? this.URLS.dev : this.URLS.prod;
   }
