@@ -28,8 +28,7 @@ export const SearchSelect = {
     },
 
     init(id, options = {}) {
-        const { isMulti = false, minSearchChars = 0, privacyMode = false, fetchFunction, defaultSelection = [] } = options;
-
+        const { isMulti = false, minSearchChars = 0, privacyMode = false, fetchFunction, defaultSelection = [], onChange } = options;
         const container = document.getElementById(`container-${id}`);
         const input = document.getElementById(`input-${id}`);
         const dropdown = document.getElementById(`dropdown-${id}`);
@@ -130,6 +129,7 @@ export const SearchSelect = {
             } else { selectedItems = [item]; }
             dropdown.classList.add('hidden');
             updateUI();
+            if (onChange) onChange(selectedItems);
         };
 
         input.addEventListener('focus', async () => {
@@ -158,6 +158,7 @@ export const SearchSelect = {
             dropdown.classList.add('hidden');
             updateUI();
             input.focus(); 
+            if (onChange) onChange(selectedItems);
         });
 
         const outsideClickListener = (e) => {

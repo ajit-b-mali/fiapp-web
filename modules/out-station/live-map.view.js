@@ -3,6 +3,18 @@ import { ServerTarget } from '../../core/server.js';
 import { Toast } from '../../components/toast.js';
 import { CONFIG } from '../../core/config.js';
 
+const getStatusConfig = (status) => {
+    const config = {
+        'active': { color: 'bg-green-500', border: 'border-green-500', label: 'Live' },
+        'gps_off': { color: 'bg-yellow-500', border: 'border-yellow-500', label: 'GPS Disabled' },
+        'offline': { color: 'bg-gray-800', border: 'border-gray-800', label: 'Offline' },
+        'off_shift': { color: 'bg-white', border: 'border-gray-400', label: 'Off Shift' },
+        'leave': { color: 'bg-purple-500', border: 'border-purple-500', label: 'On Leave' },
+        'no_permission': { color: 'bg-red-500', border: 'border-red-500', label: 'Permission Denied' }
+    };
+    return config[status] || config['offline'];
+};
+
 export default {
     render() {
         return `
@@ -18,7 +30,7 @@ export default {
                 </button>
             </header>
 
-            <!-- Map Container (Takes up remaining height) -->
+            <!-- Map Container -->
             <div id="live-map-container" class="w-full h-[calc(100vh-70px)] bg-gray-100 relative z-0"></div>
         `;
     },
@@ -30,83 +42,91 @@ export default {
         const mapContainer = document.getElementById('live-map-container');
         if (!mapContainer) return;
 
-        // 1. Initialize Leaflet Map (Centered on India by default)
+        // Initialize Leaflet Map (Centered on India by default)
         const map = L.map('live-map-container', { zoomControl: false }).setView([20.5937, 78.9629], 5);
-        
-        // Add OpenStreetMap Tiles
+
         L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
             attribution: '&copy; OpenStreetMap contributors & CARTO',
             maxZoom: 19
         }).addTo(map);
 
-        // Move zoom control to bottom right so it doesn't overlap the header
+        requestAnimationFrame(() => map.invalidateSize());
         L.control.zoom({ position: 'bottomright' }).addTo(map);
 
         let markersLayer = L.featureGroup().addTo(map);
         let pollingInterval = null;
 
-        // 2. Fetch and Render Live Data
         const fetchAndRenderLocations = async (fitBounds = false) => {
-            const API = new ServerTarget('Index'); // Change to 'Employees' if you put the PHP function there
+            const API = new ServerTarget('Index'); 
             const response = await API.call('getLiveLocations');
             
-            markersLayer.clearLayers(); // Clear old markers
-            
+            markersLayer.clearLayers(); 
+            console.log('Fetched live locations:', response);
             if (!response || response.length === 0) {
                 Toast.show("No team members are currently live.", false);
                 return;
             }
 
             response.forEach(emp => {
-                if (!emp.coordinates || emp.coordinates.length === 0) return;
-                
-                // Get the last known coordinate from the array
-                const lastCoord = emp.coordinates[emp.coordinates.length - 1];
-                
-                // Build the Profile Photo URL
+                if (!emp.last_lat || !emp.last_lng) return;
+
+                const statusConfig = getStatusConfig(emp.tracking_status);
                 const photoUrl = (emp.ProfilePhoto && emp.ProfilePhoto !== 'null') 
                     ? `${CONFIG.PROFILE_PHOTO_PATH}${emp.ProfilePhoto}` 
-                    : 'https://ui-avatars.com/api/?background=random&color=fff&name=' + encodeURIComponent(emp.name);
+                    : `https://ui-avatars.com/api/?background=random&color=fff&name=${encodeURIComponent(emp.name)}`;
 
-                // Create Custom HTML Icon with Tailwind
+                // FIX: Check for 'active' instead of 'LIVE'
+                const pingHtml = emp.tracking_status === 'active' 
+                    ? `<div class="absolute w-14 h-14 ${statusConfig.color} rounded-full animate-ping opacity-20"></div>` 
+                    : '';
+
                 const customIcon = L.divIcon({
                     className: 'custom-leaflet-icon',
                     html: `
-                        <div class="relative flex flex-col items-center -mt-8 -ml-6">
-                            <!-- Ping Animation -->
-                            <div class="absolute w-12 h-12 bg-blue-500 rounded-full animate-ping opacity-20"></div>
+                        <div class="relative flex flex-col items-center">
+                            ${pingHtml}
                             
-                            <!-- Photo -->
-                            <div class="relative w-12 h-12 rounded-full border-2 border-blue-500 overflow-hidden bg-white shadow-lg">
-                                <img src="${photoUrl}" class="w-full h-full object-cover" onerror="this.src='https://ui-avatars.com/api/?name=Error'">
+                            <div class="relative w-12 h-12 rounded-full border-4 ${statusConfig.border} overflow-hidden bg-white shadow-lg">
+                                <img src="${photoUrl}" class="w-full h-full object-cover">
                             </div>
                             
-                            <!-- Name Badge -->
-                            <div class="bg-gray-900 text-white px-2 py-0.5 rounded text-[10px] font-bold shadow-md mt-1 whitespace-nowrap z-10">
-                                ${emp.name.split(' ')[0]} <span class="text-blue-300 font-normal ml-1">${lastCoord.time}</span>
+                            <div class="${statusConfig.color} ${emp.tracking_status === 'off_shift' ? 'text-gray-600' : 'text-white'} px-2 py-0.5 rounded text-[10px] font-bold shadow-md mt-1 whitespace-nowrap z-10 flex items-center gap-1">
+                                ${emp.name.split(' ')[0]} • ${statusConfig.label}
                             </div>
-                            
-                            <!-- Pointer Arrow -->
-                            <div class="w-0 h-0 border-l-[6px] border-r-[6px] border-t-[8px] border-l-transparent border-r-transparent border-t-gray-900 -mt-0.5"></div>
                         </div>
                     `,
-                    iconSize: [0, 0], 
-                    iconAnchor: [0, 0] // Anchors to the bottom tip of the arrow
+                    iconSize: [48, 70],
+                    iconAnchor: [24, 70]
                 });
 
-                // Add Marker to Map
-                L.marker([lastCoord.lat, lastCoord.lng], { icon: customIcon })
-                    .bindPopup(`<b>${emp.name}</b><br>Last updated: ${lastCoord.time}`)
+                // Safely format time
+                let timeFormatted = "Unknown";
+                if (emp.last_updated) {
+                    try {
+                        const dateObj = new Date(emp.last_updated.replace(/-/g, '/'));
+                        timeFormatted = dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    } catch(e) {}
+                }
+
+                L.marker([emp.last_lat, emp.last_lng], { icon: customIcon })
+                    .bindPopup(`
+                        <div class="text-center min-w-[120px]">
+                            <strong class="text-lg">${emp.name}</strong><br/>
+                            <span class="text-gray-500 text-sm">Last Update: ${timeFormatted}</span><br/>
+                            <div class="flex items-center justify-center gap-2 mt-2">
+                                <i data-lucide="battery-medium" class="w-4 h-4"></i> 
+                                <span class="font-bold">${emp.battery}%</span>
+                            </div>
+                        </div>
+                    `)
                     .addTo(markersLayer);
             });
-
-            // Adjust map view to fit all markers (only on first load or explicit refresh)
+            
             if (fitBounds && markersLayer.getBounds().isValid()) {
                 map.fitBounds(markersLayer.getBounds(), { padding: [50, 50], maxZoom: 16 });
             }
         };
 
-        // 3. Initial Load & Manual Refresh
         await fetchAndRenderLocations(true);
 
         document.getElementById('refresh-map-btn').addEventListener('click', () => {
@@ -114,10 +134,8 @@ export default {
             Toast.show("Map updated manually.", false);
         });
 
-        // 4. Set up Auto-Polling (Update map silently every 30 seconds)
         pollingInterval = setInterval(() => fetchAndRenderLocations(false), 30000);
 
-        // 5. Cleanup interval if user leaves the page
         const observer = new MutationObserver((mutations) => {
             if (!document.getElementById('live-map-container')) {
                 clearInterval(pollingInterval);

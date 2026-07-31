@@ -1,4 +1,4 @@
-// modules/finance/purchase-bill.view.js
+// modules/accounts/purchase-bill.view.js
 import { ServerTarget } from '../../core/server.js';
 import { Toast } from '../../components/toast.js';
 import { SearchSelect } from '../../components/search-select.js';
@@ -17,65 +17,120 @@ export default {
         </div>
       </header>
 
+      <!-- TAB NAVIGATION -->
+      <div class="flex border-b border-gray-200 bg-white sticky top-[48px] z-40 shadow-sm">
+        <button id="tab-purchase" class="flex-1 py-3 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors bg-blue-50/50 text-sm">Purchase Bills</button>
+        <button id="tab-stock" class="flex-1 py-3 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors text-sm">Stock Bills</button>
+      </div>
+
       <div class="p-3 pb-24 bg-gray-100 min-h-screen animate-fade-up">
         
-        <div class="bg-blue-50 border border-blue-200 p-2.5 rounded-lg mb-3 shadow-sm">
-            <p class="text-[10px] font-bold text-blue-900 leading-tight flex gap-1.5 items-center">
-                <i data-lucide="info" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
-                <span>UPI transaction screenshots serve as absolute proof in disputes.</span>
-            </p>
+        <!-- ============================================== -->
+        <!-- VIEW 1: PURCHASE BILLS (EXISTING) -->
+        <!-- ============================================== -->
+        <div id="view-purchase">
+            <div class="bg-blue-50 border border-blue-200 p-2.5 rounded-lg mb-3 shadow-sm">
+                <p class="text-[10px] font-bold text-blue-900 leading-tight flex gap-1.5 items-center">
+                    <i data-lucide="info" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                    <span>UPI transaction screenshots serve as absolute proof in disputes.</span>
+                </p>
+            </div>
+
+            <form id="bill-form" class="space-y-3">
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex gap-2 relative z-[50]">
+                  <div class="flex-1 relative z-30">
+                      ${SearchSelect.render('bill-paid-by', 'Paid By', 'Search...')}
+                  </div>
+                  <div class="w-1/3 relative z-20">
+                      <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Total (₹)</label>
+                      <input type="number" id="bill-total-amount" step="any" placeholder="0.00" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors text-sm">
+                  </div>
+              </div>
+
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[40]">
+                  <div class="flex items-center justify-between mb-2 border-b border-gray-100 pb-2">
+                      <h2 class="text-[10px] font-black text-blue-900 uppercase tracking-widest flex items-center gap-1">
+                         <i data-lucide="network" class="w-3.5 h-3.5 text-purple-600"></i> Split Details
+                      </h2>
+                      <button type="button" id="add-project-btn" class="flex items-center gap-1 bg-blue-50 text-blue-600 px-2 py-1 rounded border border-blue-100 font-bold text-[10px] hover:bg-blue-100 active:scale-95 transition-all">
+                          <i data-lucide="plus" class="w-3 h-3"></i> Add Project
+                      </button>
+                  </div>
+                  <div id="project-groups-container" class="space-y-3"></div>
+                  <div id="empty-items-state" class="text-center py-5 text-gray-400 text-xs font-medium border border-dashed border-gray-200 bg-gray-50 rounded-lg">
+                      Click "Add Project" to begin splitting the bill.
+                  </div>
+              </div>
+
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[10]">
+                 ${DynamicUploader.render('bill-uploader', 'Receipt Image', false)}
+              </div>
+
+              <div class="pt-1 relative z-0">
+                <button id="submit-btn" type="submit" class="w-full font-bold py-3 rounded-lg transition-colors active:scale-[0.98] bg-blue-600 active:bg-blue-700 text-white shadow-md text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i> Submit Bill
+                </button>
+              </div>
+            </form>
         </div>
 
-        <form id="bill-form" class="space-y-3">
-          
-          <!-- SECTION 1: Basic Details -->
-          <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex gap-2 relative z-[50]">
-              <div class="flex-1 relative z-30">
-                  ${SearchSelect.render('bill-paid-by', 'Paid By', 'Search...')}
-              </div>
-              <div class="w-1/3 relative z-20">
-                  <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Total (₹)</label>
-                  <input type="number" id="bill-total-amount" step="any" placeholder="0.00" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors text-sm">
-              </div>
-          </div>
+        <!-- ============================================== -->
+        <!-- VIEW 2: STOCK BILLS (NEW) -->
+        <!-- ============================================== -->
+        <div id="view-stock" class="hidden">
+            <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg mb-3 shadow-sm">
+                <p class="text-[10px] font-bold text-emerald-900 leading-tight flex gap-1.5 items-center">
+                    <i data-lucide="package-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Log physical components received and update inventory quantities instantly.</span>
+                </p>
+            </div>
 
-          <!-- SECTION 2: Nested Split Details (1 Project -> Many Parts) -->
-          <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[40]">
-              <div class="flex items-center justify-between mb-2 border-b border-gray-100 pb-2">
-                  <h2 class="text-[10px] font-black text-blue-900 uppercase tracking-widest flex items-center gap-1">
-                     <i data-lucide="network" class="w-3.5 h-3.5 text-purple-600"></i> Split Details
-                  </h2>
-                  <button type="button" id="add-project-btn" class="flex items-center gap-1 bg-blue-50 text-blue-600 px-2 py-1 rounded border border-blue-100 font-bold text-[10px] hover:bg-blue-100 active:scale-95 transition-all">
-                      <i data-lucide="plus" class="w-3 h-3"></i> Add Project
-                  </button>
+            <form id="stock-bill-form" class="space-y-3">
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex gap-2 relative z-[50]">
+                  <div class="flex-1 relative z-30">
+                      ${SearchSelect.render('stock-paid-by', 'Paid By', 'Search...')}
+                  </div>
+                  <div class="w-1/3 relative z-20">
+                      <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Total (₹)</label>
+                      <input type="number" id="stock-total-amount" step="any" placeholder="0.00" required class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 outline-none focus:border-emerald-500 font-bold text-gray-800 transition-colors text-sm">
+                  </div>
               </div>
 
-              <div id="project-groups-container" class="space-y-3"></div>
-              
-              <div id="empty-items-state" class="text-center py-5 text-gray-400 text-xs font-medium border border-dashed border-gray-200 bg-gray-50 rounded-lg">
-                  Click "Add Project" to begin splitting the bill.
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[40]">
+                  <div class="flex items-center justify-between mb-2 border-b border-gray-100 pb-2">
+                      <h2 class="text-[10px] font-black text-emerald-900 uppercase tracking-widest flex items-center gap-1">
+                         <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-600"></i> Components Updated
+                      </h2>
+                      <button type="button" id="add-stock-row-btn" class="flex items-center gap-1 bg-emerald-50 text-emerald-600 px-2 py-1 rounded border border-emerald-100 font-bold text-[10px] hover:bg-emerald-100 active:scale-95 transition-all">
+                          <i data-lucide="plus" class="w-3 h-3"></i> Add Row
+                      </button>
+                  </div>
+                  <div id="stock-rows-container" class="space-y-3"></div>
+                  <div id="stock-empty-state" class="text-center py-5 text-gray-400 text-xs font-medium border border-dashed border-gray-200 bg-gray-50 rounded-lg">
+                      Click "Add Row" to attach a stock component.
+                  </div>
               </div>
-          </div>
 
-          <!-- SECTION 3: Uploader Card -->
-          <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[10]">
-             ${DynamicUploader.render('bill-uploader', 'Receipt Image', false)}
-          </div>
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[10]">
+                 ${DynamicUploader.render('stock-uploader', 'Stock Bill Receipt', false)}
+              </div>
 
-          <div class="pt-1 relative z-0">
-            <button id="submit-btn" type="submit" class="w-full font-bold py-3 rounded-lg transition-colors active:scale-[0.98] bg-blue-600 active:bg-blue-700 text-white shadow-md text-sm flex items-center justify-center gap-1.5">
-                <i data-lucide="upload-cloud" class="w-4 h-4"></i> Submit Bill
-            </button>
-          </div>
-        </form>
+              <div class="pt-1 relative z-0">
+                <button id="submit-stock-btn" type="submit" class="w-full font-bold py-3 rounded-lg transition-colors active:scale-[0.98] bg-emerald-600 active:bg-emerald-700 text-white shadow-md text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i> Update Stock
+                </button>
+              </div>
+            </form>
+        </div>
+
       </div>
 
       ${Modal.render('success-modal', `
         <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2">
             <i data-lucide="check" class="w-6 h-6 text-green-600"></i>
         </div>
-        <h3 class="text-base font-black text-gray-900 mb-1 text-center">Bill Submitted!</h3>
-        <p class="text-xs text-gray-500 mb-4 font-medium text-center">The purchase bill has been logged successfully.</p>
+        <h3 class="text-base font-black text-gray-900 mb-1 text-center">Submission Successful!</h3>
+        <p class="text-xs text-gray-500 mb-4 font-medium text-center">Your records and receipts have been safely logged into the system.</p>
         <button id="close-success-btn" class="w-full bg-gray-900 active:bg-black text-white font-bold py-2.5 rounded-lg shadow-sm transition-transform active:scale-95 text-xs">
             Done
         </button>
@@ -87,46 +142,61 @@ export default {
     document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
     if (window.lucide) window.lucide.createIcons();
 
-    const form = document.getElementById('bill-form');
-    const submitBtn = document.getElementById('submit-btn');
-    const amountInput = document.getElementById('bill-total-amount');
+    const currentEmpId = localStorage.getItem('emp_id');
+    const currentEmpName = localStorage.getItem('emp_name') || 'Team Member';
+    const defaultUserSelect = [{ id: currentEmpId, title: currentEmpName, subtitle: '(You)' }];
+
+    // --- TAB SWITCHING LOGIC ---
+    const tabPurchase = document.getElementById('tab-purchase');
+    const tabStock = document.getElementById('tab-stock');
+    const viewPurchase = document.getElementById('view-purchase');
+    const viewStock = document.getElementById('view-stock');
+
+    tabPurchase.onclick = () => {
+        tabPurchase.className = "flex-1 py-3 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors bg-blue-50/50 text-sm";
+        tabStock.className = "flex-1 py-3 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors text-sm";
+        viewPurchase.classList.remove('hidden');
+        viewStock.classList.add('hidden');
+    };
+
+    tabStock.onclick = () => {
+        tabStock.className = "flex-1 py-3 font-bold text-emerald-600 border-b-2 border-emerald-600 transition-colors bg-emerald-50/50 text-sm";
+        tabPurchase.className = "flex-1 py-3 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors text-sm";
+        viewStock.classList.remove('hidden');
+        viewPurchase.classList.add('hidden');
+    };
+
+    // Shared UI
+    document.getElementById('close-success-btn').addEventListener('click', () => Modal.hide('success-modal'));
+
+    // =========================================================================
+    // SECTION A: PURCHASE BILL LOGIC (Existing)
+    // =========================================================================
+    const formPurchase = document.getElementById('bill-form');
+    const submitPurchaseBtn = document.getElementById('submit-btn');
+    const amountPurchaseInput = document.getElementById('bill-total-amount');
     const projectContainer = document.getElementById('project-groups-container');
     const emptyState = document.getElementById('empty-items-state');
     const addProjectBtn = document.getElementById('add-project-btn');
     
-    const currentEmpId = localStorage.getItem('emp_id');
-    const currentEmpName = localStorage.getItem('emp_name') || 'Team Member';
-    
-    const uploader = DynamicUploader.init('bill-uploader', {
-        maxFiles: 1, 
-        accept: 'image/*',
-        encryption: false, 
-        compressImages: true, 
-        uploadFolder: 'PurchaseBillPhoto/' 
+    const uploaderPurchase = DynamicUploader.init('bill-uploader', {
+        maxFiles: 1, accept: 'image/*', encryption: false, compressImages: true, uploadFolder: 'PurchaseBillPhoto/' 
     });
 
-    const paidBySelect = SearchSelect.init('bill-paid-by', {
-        isMulti: false,
-        minSearchChars: 0,
-        privacyMode: false,
-        defaultSelection: [{ id: currentEmpId, title: currentEmpName, subtitle: '(You)' }],
+    const paidBySelectPurchase = SearchSelect.init('bill-paid-by', {
+        isMulti: false, minSearchChars: 0, privacyMode: false,
+        defaultSelection: defaultUserSelect,
         fetchFunction: async () => {
-            const EmployeesAPI = new ServerTarget('Employees');
-            const list = await EmployeesAPI.call('getEmployeeList') || []; 
-            return list.map(e => ({ 
-                id: e.employees_id.toString(), 
-                title: e.name,
-                subtitle: e.employees_id.toString() === currentEmpId ? "(You)" : ""
-            }));
+            const list = await new ServerTarget('Employees').call('getEmployeeList') || []; 
+            return list.map(e => ({ id: e.employees_id.toString(), title: e.name, subtitle: e.employees_id.toString() === currentEmpId ? "(You)" : "" }));
         }
     });
 
-    amountInput.addEventListener('blur', (e) => {
+    amountPurchaseInput.addEventListener('blur', (e) => {
         let val = parseFloat(e.target.value);
         if (!isNaN(val) && val > 0) e.target.value = val.toFixed(2);
     });
 
-    // --- NESTED HIERARCHY STATE ---
     let groupCounter = 0;
     let globalPartCounter = 0;
     const activeGroups = new Map();
@@ -149,7 +219,6 @@ export default {
         const groupHTML = document.createElement('div');
         groupHTML.id = groupId;
         groupHTML.className = `p-2.5 bg-gray-50 border border-gray-200 rounded-lg relative z-[${groupZIndex}] mb-3`;
-
         groupHTML.innerHTML = `
             <div class="flex justify-between items-center mb-2 border-b border-gray-200 pb-2">
                 <div class="flex-1 pr-2 relative z-20">
@@ -159,9 +228,7 @@ export default {
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
             </div>
-            
             <div id="parts-container-${groupId}" class="space-y-2 pl-2 border-l-[2px] border-blue-200"></div>
-            
             <button type="button" class="add-part-btn text-blue-600 text-[10px] font-black uppercase tracking-widest mt-2 ml-3 flex items-center gap-1 hover:text-blue-800" data-group-id="${groupId}">
                 <i data-lucide="plus" class="w-3 h-3"></i> Add Part
             </button>
@@ -171,20 +238,10 @@ export default {
         if (window.lucide) window.lucide.createIcons();
 
         const projectSelect = SearchSelect.init(`proj-${groupId}`, {
-            isMulti: false,
-            minSearchChars: 0,
-            privacyMode: true,
+            isMulti: false, minSearchChars: 0, privacyMode: true,
             fetchFunction: async () => {
-                const AccountsAPI = new ServerTarget('Accounts');
-                const res = await AccountsAPI.callLegacy('getActiveProjects', { api: true }); 
-                if (res && res.project_list) {
-                    return res.project_list.map(p => ({ 
-                        id: p.project_id, 
-                        title: p.fi_project_id, 
-                        subtitle: p.name, 
-                        raw: p 
-                    }));
-                }
+                const res = await new ServerTarget('Accounts').callLegacy('getActiveProjects', { api: true }); 
+                if (res && res.project_list) return res.project_list.map(p => ({ id: p.project_id, title: p.fi_project_id, subtitle: p.name, raw: p }));
                 return [];
             }
         });
@@ -196,11 +253,7 @@ export default {
             projectInput.addEventListener('blur', () => {
                 setTimeout(() => {
                     const groupData = activeGroups.get(groupId);
-                    if(groupData) {
-                        for (const rowRefs of groupData.parts.values()) {
-                            rowRefs.partSelect.reset();
-                        }
-                    }
+                    if(groupData) for (const rowRefs of groupData.parts.values()) rowRefs.partSelect.reset();
                 }, 200); 
             });
         }
@@ -231,7 +284,6 @@ export default {
         const rowHTML = document.createElement('div');
         rowHTML.id = rowId;
         rowHTML.className = `flex gap-2 items-end relative z-[${partZIndex}]`;
-
         rowHTML.innerHTML = `
             <div class="flex-1 relative z-20">
                 ${SearchSelect.render(`part-${rowId}`, 'Part', 'Part...')}
@@ -249,22 +301,12 @@ export default {
         if (window.lucide) window.lucide.createIcons();
 
         const partSelect = SearchSelect.init(`part-${rowId}`, {
-            isMulti: false,
-            minSearchChars: 0,
-            privacyMode: false,
+            isMulti: true, minSearchChars: 0, privacyMode: false,
             fetchFunction: async () => {
                 const selectedProj = groupData.projectSelect.getSelected();
                 if (selectedProj.length === 0) return [];
-                
-                const AccountsAPI = new ServerTarget('Accounts');
-                const res = await AccountsAPI.callLegacy('getProjectMechPartNumbers', { project_id: selectedProj[0].id });
-                if (res && res.part_list) {
-                    return res.part_list.map(p => ({ 
-                        id: p.product_part_numbers_id, 
-                        title: `(${p.part_number}) ${p.description}`, 
-                        raw: p 
-                    }));
-                }
+                const res = await new ServerTarget('Accounts').callLegacy('getProjectMechPartNumbers', { project_id: selectedProj[0].id });
+                if (res && res.part_list) return res.part_list.map(p => ({ id: p.product_part_numbers_id, title: `(${p.part_number}) ${p.description}`, raw: p }));
                 return [];
             }
         });
@@ -281,9 +323,7 @@ export default {
             const btn = e.currentTarget;
             const targetGroupId = btn.getAttribute('data-group-id');
             const targetRowId = btn.getAttribute('data-row-id');
-            
             document.getElementById(targetRowId).remove();
-            
             const gData = activeGroups.get(targetGroupId);
             if(gData) gData.parts.delete(targetRowId);
         });
@@ -292,18 +332,15 @@ export default {
     addProjectBtn.addEventListener('click', addProjectGroup);
     addProjectGroup(); 
 
-    form.addEventListener('submit', async (e) => {
+    formPurchase.addEventListener('submit', async (e) => {
         e.preventDefault();
-
-        const paidBy = paidBySelect.getSelected();
+        const paidBy = paidBySelectPurchase.getSelected();
         if (paidBy.length === 0) return Toast.show("Please select who paid the bill.", true);
-
-        const totalAmount = parseFloat(amountInput.value);
+        const totalAmount = parseFloat(amountPurchaseInput.value);
         if (isNaN(totalAmount) || totalAmount <= 0) return Toast.show("Please enter a valid total amount.", true);
-
         if (activeGroups.size === 0) return Toast.show("Please add at least one Project.", true);
 
-        const filesState = uploader.getFiles();
+        const filesState = uploaderPurchase.getFiles();
         if (filesState.length === 0) return Toast.show("Please upload the bill image.", true);
 
         const billDetails = [];
@@ -312,22 +349,16 @@ export default {
         for (const [groupId, groupData] of activeGroups.entries()) {
             const proj = groupData.projectSelect.getSelected();
             if (proj.length === 0) return Toast.show("Please select a valid Project for all groups.", true);
-            
             if (groupData.parts.size === 0) return Toast.show(`Please add at least one part to Project ${proj[0].title}.`, true);
 
             for (const [rowId, rowRefs] of groupData.parts.entries()) {
                 const part = rowRefs.partSelect.getSelected();
                 const cost = parseFloat(rowRefs.costInput.value);
-
-                if (part.length === 0) return Toast.show(`Please select a Part Number under Project ${proj[0].title}.`, true);
+                if (part.length === 0) return Toast.show(`Please select at least one Part Number under Project ${proj[0].title}.`, true);
                 if (isNaN(cost) || cost <= 0) return Toast.show(`Please enter a valid Cost under Project ${proj[0].title}.`, true);
 
                 runningTotal += cost;
-                billDetails.push({
-                    project_id: proj[0].id,
-                    part_number_id: part[0].id,
-                    cost: cost
-                });
+                billDetails.push({ project_id: proj[0].id, product_part_numbers_ids: part.map(p => p.id), cost: cost });
             }
         }
 
@@ -335,61 +366,292 @@ export default {
             return Toast.show(`Split amount (₹${runningTotal.toFixed(2)}) cannot be greater than the Bill Total (₹${totalAmount.toFixed(2)}).`, true);
         }
 
-        submitBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Processing...`;
+        submitPurchaseBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Uploading Receipt...`;
         if (window.lucide) window.lucide.createIcons();
-        submitBtn.disabled = true;
-        submitBtn.classList.add('opacity-75');
+        submitPurchaseBtn.disabled = true;
 
         try {
+            // Setup base name
             let finalName = filesState[0].customName.trim() || 'bill_receipt';
             const ext = '.' + filesState[0].file.name.split('.').pop();
-            if (!finalName.toLowerCase().endsWith(ext.toLowerCase())) {
-                finalName += ext;
-            }
+            if (!finalName.toLowerCase().endsWith(ext.toLowerCase())) finalName += ext;
             filesState[0].customName = finalName;
             
-            const uploadSuccess = await uploader.startUpload();
-            if (!uploadSuccess) throw new Error("Failed to upload the bill image.");
+            // 1. Upload the Image First
+            const uploadResult = await uploaderPurchase.startUpload();
+            if (!uploadResult) throw new Error("Failed to upload the bill image.");
             
-            const payload = {
-                bill_image_name: finalName,
-                bill_paid_by: paidBy[0].id,
-                bill_paid_amount: totalAmount.toFixed(2),
+            // 2. Extract the backend's generated filename
+            let actualSavedName = finalName; // Fallback
+            if (typeof uploadResult === 'object') {
+                actualSavedName = uploadResult.newFileName || finalName;
+                if (Array.isArray(uploadResult) && uploadResult.length > 0) {
+                    actualSavedName = uploadResult[0].newFileName || finalName;
+                }
+            }
+
+            // 3. Save to Database with the ACTUAL name
+            submitPurchaseBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Saving Bill...`;
+            if (window.lucide) window.lucide.createIcons();
+
+            const payload = { 
+                bill_image_name: actualSavedName, // <-- USING THE REAL NAME
+                bill_paid_by: paidBy[0].id, 
+                bill_paid_amount: totalAmount.toFixed(2), 
                 bill_details: billDetails 
             };
             
-            const AccountsAPI = new ServerTarget('Accounts');
-            const result = await AccountsAPI.callLegacy('postPurchaseBill', { bill_data: payload });
+            const result = await new ServerTarget('Accounts').callLegacy('postPurchaseBill', { bill_data: payload });
             
             if (result && result.status === 'success') {
-                form.reset();
-                uploader.clear();
-                paidBySelect.setSelection([{ 
-                    id: currentEmpId, 
-                    title: currentEmpName, 
-                    subtitle: '(You)' 
-                }]);
-                
+                formPurchase.reset();
+                uploaderPurchase.clear();
+                paidBySelectPurchase.setSelection(defaultUserSelect);
                 projectContainer.innerHTML = '';
                 activeGroups.clear();
                 addProjectGroup(); 
-                
                 Modal.show('success-modal');
             } else {
                 throw new Error(result?.msg || "Database submission failed.");
             }
         } catch (error) {
-            Toast.show(error.message || "An error occurred during submission.", true);
+            Toast.show(error.message || "An error occurred.", true);
         } finally {
-            submitBtn.innerHTML = `<i data-lucide="upload-cloud" class="w-4 h-4"></i> Submit Bill`;
+            submitPurchaseBtn.innerHTML = `<i data-lucide="upload-cloud" class="w-4 h-4"></i> Submit Bill`;
             if (window.lucide) window.lucide.createIcons();
-            submitBtn.disabled = false;
-            submitBtn.classList.remove('opacity-75');
+            submitPurchaseBtn.disabled = false;
         }
     });
 
-    document.getElementById('close-success-btn').addEventListener('click', () => {
-        Modal.hide('success-modal');
+    // =========================================================================
+    // SECTION B: STOCK BILL LOGIC (New)
+    // =========================================================================
+    const formStock = document.getElementById('stock-bill-form');
+    const submitStockBtn = document.getElementById('submit-stock-btn');
+    const amountStockInput = document.getElementById('stock-total-amount');
+    const stockContainer = document.getElementById('stock-rows-container');
+    const emptyStockState = document.getElementById('stock-empty-state');
+    const addStockBtn = document.getElementById('add-stock-row-btn');
+
+    const uploaderStock = DynamicUploader.init('stock-uploader', {
+        maxFiles: 1, accept: 'image/*', encryption: false, compressImages: true, uploadFolder: 'StockBillPhoto/' 
     });
+
+    const paidBySelectStock = SearchSelect.init('stock-paid-by', {
+        isMulti: false, minSearchChars: 0, privacyMode: false,
+        defaultSelection: defaultUserSelect,
+        fetchFunction: async () => {
+            const list = await new ServerTarget('Employees').call('getEmployeeList') || []; 
+            return list.map(e => ({ id: e.employees_id.toString(), title: e.name, subtitle: e.employees_id.toString() === currentEmpId ? "(You)" : "" }));
+        }
+    });
+
+    amountStockInput.addEventListener('blur', (e) => {
+        let val = parseFloat(e.target.value);
+        if (!isNaN(val) && val > 0) e.target.value = val.toFixed(2);
+    });
+
+    let stockRowCounter = 0;
+    const activeStockRows = new Map();
+
+    const checkStockEmptyState = () => {
+        if (activeStockRows.size === 0) {
+            emptyStockState.classList.remove('hidden');
+            stockContainer.classList.add('hidden');
+        } else {
+            emptyStockState.classList.add('hidden');
+            stockContainer.classList.remove('hidden');
+        }
+    };
+
+    const addStockRow = () => {
+        stockRowCounter++;
+        const rowId = `stock-row-${stockRowCounter}`;
+        const zIndex = 40 - (stockRowCounter % 30);
+        
+        const rowEl = document.createElement('div');
+        rowEl.id = rowId;
+        rowEl.className = `p-3 bg-gray-50 border border-gray-200 rounded-xl relative z-[${zIndex}] mb-3 shadow-sm`;
+        
+        // Stacked layout: Quantity on top, Price on bottom
+        rowEl.innerHTML = `
+            <div class="flex justify-between items-start mb-3 border-b border-gray-200 pb-3">
+                <div class="flex-1 pr-2 relative z-20">
+                    ${SearchSelect.render(`comp-${rowId}`, 'Component', 'Select Component...')}
+                </div>
+                <button type="button" class="remove-stock-btn text-gray-400 hover:text-red-500 p-1 active:scale-90 transition-transform mt-5 bg-white border border-gray-200 rounded shadow-sm" data-row-id="${rowId}">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3 relative z-10">
+                <!-- Quantity Split Input -->
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 mb-1 uppercase tracking-wider">Total Quantity</label>
+                    <div class="flex items-center bg-gray-100 border border-gray-200 rounded-lg overflow-hidden h-[42px] shadow-inner focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all">
+                        <div id="exist-qty-${rowId}" class="w-1/2 bg-gray-200/60 px-3 text-xs font-bold text-gray-500 text-left border-r border-gray-200 truncate flex items-center h-full" title="Existing Quantity">Existing: --</div>
+                        <input type="number" id="qty-${rowId}" step="any" placeholder="New Total Qty" class="w-1/2 bg-white px-3 outline-none font-bold text-gray-800 text-sm h-full">
+                    </div>
+                </div>
+
+                <!-- Unit Price Split Input -->
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 mb-1 uppercase tracking-wider">Unit Price (₹)</label>
+                    <div class="flex items-center bg-gray-100 border border-gray-200 rounded-lg overflow-hidden h-[42px] shadow-inner focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all">
+                        <div id="exist-price-${rowId}" class="w-1/2 bg-gray-200/60 px-3 text-xs font-bold text-gray-500 text-left border-r border-gray-200 truncate flex items-center h-full" title="Existing Price">Existing: ₹--</div>
+                        <input type="number" id="price-${rowId}" step="any" placeholder="New Price ₹" class="w-1/2 bg-white px-3 outline-none font-bold text-gray-800 text-sm h-full">
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        stockContainer.appendChild(rowEl);
+        if (window.lucide) window.lucide.createIcons();
+        
+        const compSelect = SearchSelect.init(`comp-${rowId}`, {
+            isMulti: false, minSearchChars: 0, privacyMode: false,
+            fetchFunction: async () => {
+                const res = await new ServerTarget('Accounts').call('getStock');
+                return res ? res.map(s => ({
+                    id: s.stock_id,
+                    title: `${s.stock_part_no}: ${s.component_description}`,
+                    raw: s 
+                })) : [];
+            },
+            onChange: (selected) => {
+                const extPrice = document.getElementById(`exist-price-${rowId}`);
+                const extQty = document.getElementById(`exist-qty-${rowId}`);
+                
+                if (selected.length > 0 && selected[0].raw) {
+                    const currentPrice = selected[0].raw.current_price;
+                    const currentQty = selected[0].raw.current_quantity;
+                    
+                    extPrice.innerText = currentPrice !== undefined && currentPrice !== null ? `Existing: ₹${currentPrice}` : 'Existing: ₹0.00';
+                    extQty.innerText = currentQty !== undefined && currentQty !== null ? `Existing: ${currentQty}` : 'Existing: 0';
+                } else {
+                    extPrice.innerText = 'Existing: ₹--';
+                    extQty.innerText = 'Existing: --';
+                }
+            }
+        });
+        
+        const priceInput = document.getElementById(`price-${rowId}`);
+        const qtyInput = document.getElementById(`qty-${rowId}`);
+
+        priceInput.addEventListener('blur', (e) => {
+            let val = parseFloat(e.target.value);
+            if (!isNaN(val) && val >= 0) e.target.value = val.toFixed(2);
+        });
+
+        activeStockRows.set(rowId, { compSelect, priceInput, qtyInput });
+        
+        rowEl.querySelector('.remove-stock-btn').addEventListener('click', () => {
+            document.getElementById(rowId).remove();
+            activeStockRows.delete(rowId);
+            checkStockEmptyState();
+        });
+        
+        checkStockEmptyState();
+    };
+
+    addStockBtn.addEventListener('click', addStockRow);
+    addStockRow(); 
+
+    formStock.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const paidBy = paidBySelectStock.getSelected();
+        if (paidBy.length === 0) return Toast.show("Please select who paid the stock bill.", true);
+        
+        const totalAmount = parseFloat(amountStockInput.value);
+        if (isNaN(totalAmount) || totalAmount <= 0) return Toast.show("Please enter a valid total amount.", true);
+        
+        if (activeStockRows.size === 0) return Toast.show("Please add at least one component.", true);
+        
+        const filesState = uploaderStock.getFiles();
+        if (filesState.length === 0) return Toast.show("Please upload the stock bill image.", true);
+        
+       const stockUpdates = [];
+        
+        for (const [rowId, refs] of activeStockRows.entries()) {
+            const comp = refs.compSelect.getSelected();
+            const price = parseFloat(refs.priceInput.value);
+            const qty = parseFloat(refs.qtyInput.value);
+            
+            if (comp.length === 0) return Toast.show("Please select a component in all rows.", true);
+            if (isNaN(price) || price < 0) return Toast.show("Invalid Unit Price in one of the rows.", true);
+            if (isNaN(qty) || qty < 0) return Toast.show("Invalid Quantity in one of the rows.", true);
+            
+            // Fixed the payload to match the database schemas
+            stockUpdates.push({
+                stock_quantity: {
+                    stock_id: comp[0].id,
+                    quantity: qty
+                },
+                stock_bill: {
+                    bill_image_name: 'PENDING_UPLOAD', // Will be replaced below
+                    bill_paid_by: paidBy[0].id,
+                    bill_paid_amount: totalAmount
+                },
+                stock_price: {
+                    stock_id: comp[0].id,
+                    unit_price: price // FIXED: Changed from 'price' to 'unit_price'
+                }
+            });
+        }
+        
+        submitStockBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Uploading Receipt...`;
+        submitStockBtn.disabled = true;
+        if (window.lucide) window.lucide.createIcons();
+        
+        try {
+            // Setup base name
+            let finalName = filesState[0].customName.trim() || 'stock_bill';
+            const ext = '.' + filesState[0].file.name.split('.').pop();
+            if (!finalName.toLowerCase().endsWith(ext.toLowerCase())) finalName += ext;
+            filesState[0].customName = finalName;
+            
+            // 1. Upload the Image First
+            const uploadResult = await uploaderStock.startUpload();
+            if (!uploadResult) throw new Error("Failed to upload the stock bill image.");
+            
+            // 2. Extract the backend's generated filename
+            let actualSavedName = finalName; // Fallback
+            if (typeof uploadResult === 'object') {
+                actualSavedName = uploadResult.newFileName || finalName;
+                if (Array.isArray(uploadResult) && uploadResult.length > 0) {
+                    actualSavedName = uploadResult[0].newFileName || finalName;
+                }
+            }
+
+            // 3. Map the resolved filename into the database payloads
+            submitStockBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Updating Stock...`;
+            if (window.lucide) window.lucide.createIcons();
+
+            stockUpdates.forEach(su => su.stock_bill.bill_image_name = actualSavedName); // <-- USING THE REAL NAME
+            
+            // 4. Save to Database
+            const result = await new ServerTarget('Accounts').call('postUpdateQuantity', { stock_updates: stockUpdates });
+            
+            if (result && result.status === 'success') {
+                formStock.reset();
+                uploaderStock.clear();
+                paidBySelectStock.setSelection(defaultUserSelect);
+                stockContainer.innerHTML = '';
+                activeStockRows.clear();
+                addStockRow();
+                Modal.show('success-modal');
+            } else {
+                throw new Error(result?.msg || "Database submission failed.");
+            }
+        } catch (error) {
+            Toast.show(error.message || "An error occurred during stock submission.", true);
+        } finally {
+            submitStockBtn.innerHTML = `<i data-lucide="upload-cloud" class="w-4 h-4"></i> Update Stock`;
+            submitStockBtn.disabled = false;
+            if (window.lucide) window.lucide.createIcons();
+        }        
+    });
+
   }
 };

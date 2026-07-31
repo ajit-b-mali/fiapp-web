@@ -5,7 +5,7 @@ import { SearchSelect } from '../../components/search-select.js';
 import { DynamicUploader } from '../../components/dynamic-uploader.js';
 import { Modal } from '../../components/modal.js';
 import { CloudFileManager } from '../../components/cloud-file-manager.js';
-import { FuzzySearch } from '../../components/fuzzy-search.js'; // NEW
+import { FuzzySearch } from '../../components/fuzzy-search.js'; 
 
 const DraftDB = {
     db: null,
@@ -183,7 +183,7 @@ export default {
 
     await DraftDB.init();
     let currentDraftId = null;
-    let historySearchController = null; // NEW: Search Component Controller
+    let historySearchController = null; 
 
     const beforeTextInput = document.getElementById('dsi-before-text');
     const solutionTextInput = document.getElementById('dsi-solution-text');
@@ -198,7 +198,7 @@ export default {
     const currentEmpName = localStorage.getItem('emp_name') || 'Team Member';
 
     const partSelect = SearchSelect.init('dsi-participants', {
-        isMulti: true,
+        isMulti: false,
         minSearchChars: 0,
         defaultSelection: [{ id: currentEmpId, title: currentEmpName }],
         fetchFunction: async () => {
@@ -429,7 +429,6 @@ export default {
         const API = new ServerTarget('Index');
         const rawData = await API.call('getDSIHistory') || [];
         
-        // 1. Safely Parse JSON details for every row ONCE
         rawData.forEach(item => {
             if (item.details && typeof item.details === 'string') {
                 try { item.details = JSON.parse(item.details); } catch (e) { item.details = {}; }
@@ -440,14 +439,12 @@ export default {
 
         document.getElementById('history-loading').classList.add('hidden');
 
-        // 2. Initialize or Update FuzzySearch Component
         if (historySearchController) {
             historySearchController.updateData(rawData);
         } else {
             historySearchController = FuzzySearch.init({
                 inputId: 'history-search',
                 data: rawData,
-                // NEW: Search across all detailed text nodes
                 keys: [
                     'details.title', 'details.solution', 'details.before_text', 
                     'details.after_text', 'createdate', 'details.category'
@@ -462,12 +459,10 @@ export default {
                     } else {
                         emptyEl.classList.add('hidden');
                         listEl.classList.remove('hidden');
-                        // Render using CloudFileManager for full offline/online capability
                         CloudFileManager.renderList('history-list', filtered, { encryption: false });
                     }
                 }
             });
-            // Trigger initial render
             historySearchController.updateData(rawData);
         }
     };
@@ -498,19 +493,21 @@ export default {
         const pw = doc.internal.pageSize.getWidth();
         const ph = doc.internal.pageSize.getHeight();
         
+        // --- Document Header ---
         doc.setFillColor(37, 99, 235);
-        doc.rect(0, 0, pw, 110, 'F');
-        doc.setFontSize(14); doc.setTextColor(255, 255, 255);
+        doc.rect(0, 0, pw, 130, 'F'); 
+        
+        doc.setFontSize(16); doc.setTextColor(255, 255, 255);
         doc.text("Daily Small Improvement (DSI)", 30, 40);
         
-        doc.setFontSize(22); 
+        doc.setFontSize(24); 
         const splitTitle = doc.splitTextToSize(reportTitle, pw - 60);
-        doc.text(splitTitle, 30, 65);
+        doc.text(splitTitle, 30, 70);
         
-        doc.setFontSize(11); doc.setTextColor(200, 220, 255);
-        doc.text(`Generated on: ${timestamp}`, 30, 75 + (splitTitle.length * 14));
+        doc.setFontSize(12); doc.setTextColor(200, 220, 255);
+        doc.text(`Generated on: ${timestamp}`, 30, 80 + (splitTitle.length * 16));
         
-        let currentY = 130;
+        let currentY = 150;
 
         const checkPageBreak = (addedHeight) => {
             if (currentY + addedHeight > ph - 40) {
@@ -519,67 +516,111 @@ export default {
             }
         };
         
-        doc.setFontSize(12); doc.setTextColor(50, 50, 50);
-        const partStr = `Category: ${categoryTxt || 'N/A'}   |   DSI By: ${participants.map(p=>p.title).join(', ')}`;
+        // --- Meta Details ---
+        doc.setFontSize(14); doc.setTextColor(50, 50, 50);
+        const partStr = `Category: ${categoryTxt || 'N/A'}\nDSI By: ${participants.map(p=>p.title).join(', ')}`;
         const splitParts = doc.splitTextToSize(partStr, pw - 60);
-        checkPageBreak(splitParts.length * 14);
-        doc.text(splitParts, 30, currentY); currentY += (splitParts.length * 14) + 15;
+        checkPageBreak(splitParts.length * 16);
+        doc.text(splitParts, 30, currentY); 
+        currentY += (splitParts.length * 16) + 30; 
         
-        const renderTextSection = (header, text) => {
-            if (!text) return;
-            checkPageBreak(30);
-            doc.setFontSize(14); doc.setTextColor(37, 99, 235);
-            doc.text(header, 30, currentY); currentY += 15;
-            
-            doc.setFontSize(12); doc.setTextColor(80, 80, 80);
-            const split = doc.splitTextToSize(text, pw - 60);
-            checkPageBreak(split.length * 14);
-            doc.text(split, 30, currentY); currentY += (split.length * 14) + 20;
+        // --- Universal Section Renderer ---
+        const renderSection = async (headerTitle, textContent, filesArray) => {
+            // 1. Draw Section Header
+            checkPageBreak(40);
+            doc.setFontSize(18); doc.setTextColor(37, 99, 235); 
+            doc.text(headerTitle, 30, currentY); 
+            currentY += 20;
+
+            // 2. Draw Section Text
+            if (textContent) {
+                doc.setFontSize(14); doc.setTextColor(60, 60, 60); 
+                const splitText = doc.splitTextToSize(textContent, pw - 60);
+                checkPageBreak(splitText.length * 16);
+                doc.text(splitText, 30, currentY); 
+                currentY += (splitText.length * 16) + 20;
+            }
+
+            // 3. Draw Associated Images (Smart 1 or 2 Column Layout)
+            if (filesArray && filesArray.length > 0) {
+                const margin = 30;
+                const gap = 20;
+                const isMulti = filesArray.length >= 2;
+                
+                // If multiple images, split the width into 2 columns. Otherwise, use full width.
+                const maxImgW = isMulti ? (pw - (margin * 2) - gap) / 2 : (pw - (margin * 2));
+                const maxImgH = 160; 
+                
+                // Loop through images in chunks of 2 (or 1 if isMulti is false)
+                for (let i = 0; i < filesArray.length; i += (isMulti ? 2 : 1)) {
+                    const rowItems = filesArray.slice(i, i + (isMulti ? 2 : 1));
+                    const rowData = [];
+                    let maxRowHeight = 0;
+                    
+                    // Pre-calculate heights to ensure the whole row fits on the page
+                    for (let j = 0; j < rowItems.length; j++) {
+                        const imgData = await loadImageData(rowItems[j].file);
+                        
+                        doc.setFontSize(11);
+                        let noteSplit = [];
+                        let textHeight = 0;
+                        if (rowItems[j].description) {
+                            noteSplit = doc.splitTextToSize(`Note: ${rowItems[j].description}`, maxImgW);
+                            textHeight = noteSplit.length * 14;
+                        }
+                        
+                        const ratio = Math.min(maxImgW / imgData.width, maxImgH / imgData.height);
+                        const finalW = imgData.width * ratio;
+                        const finalH = imgData.height * ratio;
+                        
+                        const blockHeight = finalH + (textHeight > 0 ? textHeight + 15 : 0);
+                        if (blockHeight > maxRowHeight) maxRowHeight = blockHeight;
+                        
+                        rowData.push({ imgData, noteSplit, textHeight, finalW, finalH });
+                    }
+                    
+                    checkPageBreak(maxRowHeight + 25);
+                    
+                    // Draw the row
+                    for (let j = 0; j < rowItems.length; j++) {
+                        const data = rowData[j];
+                        
+                        let colStartX;
+                        let imgX;
+                        if (isMulti) {
+                            colStartX = margin + (j * (maxImgW + gap));
+                            imgX = colStartX + ((maxImgW - data.finalW) / 2); // Center within its column
+                        } else {
+                            colStartX = margin;
+                            imgX = (pw - data.finalW) / 2; // Center across the whole page
+                        }
+                        
+                        doc.addImage(data.imgData.base64, 'JPEG', imgX, currentY, data.finalW, data.finalH);
+                        
+                        if (data.textHeight > 0) {
+                            doc.setTextColor(100, 100, 100);
+                            doc.setFontSize(11);
+                            doc.text(data.noteSplit, colStartX, currentY + data.finalH + 15);
+                        }
+                    }
+                    
+                    currentY += maxRowHeight + 25;
+                }
+            }
         };
 
-        renderTextSection("1. Before Condition", beforeTxt);
-        renderTextSection("2. Solution Executed", solTxt);
-        renderTextSection("3. After Condition", afterTxt);
-
-        const drawImagePage = async (f, sectionTitle) => {
-            doc.addPage('a4', 'portrait');
-            doc.setFontSize(16); doc.setTextColor(37, 99, 235);
-            doc.text(`Condition: ${sectionTitle}`, 30, 40);
-            
-            doc.setFontSize(12); doc.setTextColor(100, 100, 100);
-            const nameNoExt = f.customName.replace(/\.[^/.]+$/, ""); 
-            const splitName = doc.splitTextToSize(`${nameNoExt}`, pw - 60);
-            doc.text(splitName, 30, 60);
-            
-            let startY = 60 + (splitName.length * 14) + 10;
-            let textHeight = 0;
-            let noteSplit = [];
-            
-            if (f.description) {
-                doc.setFontSize(12);
-                noteSplit = doc.splitTextToSize(`Note: ${f.description}`, pw - 60);
-                textHeight = (noteSplit.length * 14) + 20; 
-            }
-            
-            const imgData = await loadImageData(f.file);
-            const maxH = ph - startY - textHeight - 20; 
-            const ratio = Math.min((pw - 60) / imgData.width, maxH / imgData.height);
-            const finalW = imgData.width * ratio;
-            const finalH = imgData.height * ratio;
-            
-            doc.addImage(imgData.base64, 'JPEG', (pw - finalW)/2, startY, finalW, finalH);
-            
-            if (f.description) {
-                doc.setTextColor(50, 50, 50);
-                doc.text(noteSplit, 30, startY + finalH + 20);
-            }
-        };
-
+        // --- Render the Flow Sequentially ---
+        
+        // 1. Before Block
         const bFiles = beforeUploader.getFiles();
-        for (let i=0; i<bFiles.length; i++) await drawImagePage(bFiles[i], "BEFORE");
-        
+        await renderSection("1. Before Condition", beforeTxt, bFiles);
+
+        // 2. Solution Block
+        await renderSection("2. Solution Executed", solTxt, []);
+
+        // 3. After Block
         const aFiles = afterUploader.getFiles();
-        for (let i=0; i<aFiles.length; i++) await drawImagePage(aFiles[i], "AFTER");
+        await renderSection("3. After Condition", afterTxt, aFiles);
 
         return doc.output('blob');
     };

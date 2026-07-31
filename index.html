@@ -48,14 +48,14 @@
       </div>
     </div>
 
-    <!-- Menu Links (FIX: overflow-y-scroll prevents layout shifting) -->
+    <!-- Menu Links -->
     <div class="flex-1 overflow-y-scroll p-4 flex flex-col gap-1 mini-scrollbar">
       
       <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors w-full text-left" data-target="dashboard">
         <i data-lucide="layout-dashboard" class="w-5 h-5 text-gray-400"></i> Dashboard
       </button>
 
-      <!-- PROJECTS GROUP -->
+      <!-- PROJECTS GROUP (Now contains Purchase & Stock Bills) -->
       <div class="menu-group group mt-2">
         <button class="menu-group-trigger flex items-center justify-between p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 w-full transition-colors active:bg-blue-100">
             <div class="flex items-center gap-3">
@@ -65,7 +65,6 @@
         </button>
         <div class="grid grid-rows-[0fr] group-[.is-open]:grid-rows-[1fr] transition-all duration-300 ease-in-out">
             <div class="overflow-hidden">
-                <!-- FIX: Added polished submenu dot-indicators and hover styles -->
                 <div class="pl-11 pr-2 py-1 space-y-0.5 border-l-2 border-gray-100 ml-5 my-1">
                     <button class="nav-btn group/sub flex items-center gap-3 p-2.5 rounded-lg hover:bg-blue-50 text-gray-500 hover:text-blue-700 font-semibold transition-colors w-full text-sm text-left" data-target="project-add-file">
                       <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-blue-500 transition-colors"></span>
@@ -79,16 +78,21 @@
                       <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-blue-500 transition-colors"></span>
                       Test Reports
                     </button>
+                    <button class="nav-btn group/sub flex items-center gap-3 p-2.5 rounded-lg hover:bg-blue-50 text-gray-500 hover:text-blue-700 font-semibold transition-colors w-full text-sm text-left" data-target="purchase-bill">
+                      <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-blue-500 transition-colors"></span>
+                      Purchase & Stock Bills
+                    </button>
                 </div>
             </div>
         </div>
       </div>
 
-      <!-- OUT-STATION GROUP -->
+      <!-- MAKE MY TRIP GROUP (Formerly Out-Station) -->
       <div class="menu-group group mt-1">
         <button class="menu-group-trigger flex items-center justify-between p-3.5 rounded-xl hover:bg-orange-50 font-semibold text-gray-700 w-full transition-colors active:bg-orange-100">
             <div class="flex items-center gap-3">
-                <i data-lucide="map-pin" class="w-5 h-5 text-orange-500"></i> Out-Station
+                <!-- Upgraded Icon to a Plane -->
+                <i data-lucide="plane" class="w-5 h-5 text-orange-500"></i> Make My Trip
             </div>
             <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform duration-300 group-[.is-open]:rotate-180"></i>
         </button>
@@ -107,33 +111,9 @@
                       <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-orange-500 transition-colors"></span>
                       Expense History
                     </button>
-                    <button class="nav-btn group/sub flex items-center gap-3 p-2.5 rounded-lg hover:bg-orange-50 text-gray-500 hover:text-orange-600 font-semibold transition-colors w-full text-sm text-left" data-target="live-tracking">
-                      <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-orange-500 transition-colors"></span>
-                      Location Tracking
-                    </button>
                     <button class="nav-btn group/sub flex items-center gap-3 p-2.5 rounded-lg hover:bg-orange-50 text-gray-500 hover:text-orange-600 font-semibold transition-colors w-full text-sm text-left" data-target="live-map">
                       <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-orange-500 transition-colors"></span>
                       Live Tracking Map
-                    </button>
-                </div>
-            </div>
-        </div>
-      </div>
-
-      <!-- FINANCE GROUP -->
-      <div class="menu-group group mt-1">
-        <button class="menu-group-trigger flex items-center justify-between p-3.5 rounded-xl hover:bg-emerald-50 font-semibold text-gray-700 w-full transition-colors active:bg-emerald-100">
-            <div class="flex items-center gap-3">
-                <i data-lucide="receipt" class="w-5 h-5 text-emerald-500"></i> Accounts
-            </div>
-            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform duration-300 group-[.is-open]:rotate-180"></i>
-        </button>
-        <div class="grid grid-rows-[0fr] group-[.is-open]:grid-rows-[1fr] transition-all duration-300 ease-in-out">
-            <div class="overflow-hidden">
-                <div class="pl-11 pr-2 py-1 space-y-0.5 border-l-2 border-gray-100 ml-5 my-1">
-                    <button class="nav-btn group/sub flex items-center gap-3 p-2.5 rounded-lg hover:bg-emerald-50 text-gray-500 hover:text-emerald-600 font-semibold transition-colors w-full text-sm text-left" data-target="purchase-bill">
-                      <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-emerald-500 transition-colors"></span>
-                      Purchase Bills
                     </button>
                 </div>
             </div>
@@ -144,7 +124,8 @@
       <div class="menu-group group mt-1">
         <button class="menu-group-trigger flex items-center justify-between p-3.5 rounded-xl hover:bg-emerald-50 font-semibold text-gray-700 w-full transition-colors active:bg-emerald-100">
             <div class="flex items-center gap-3">
-                <i data-lucide="receipt" class="w-5 h-5 text-emerald-500"></i> DSI
+                <!-- Upgraded Icon to Trending Up -->
+                <i data-lucide="trending-up" class="w-5 h-5 text-emerald-500"></i> DSI
             </div>
             <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform duration-300 group-[.is-open]:rotate-180"></i>
         </button>

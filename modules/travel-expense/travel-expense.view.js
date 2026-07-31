@@ -56,13 +56,22 @@ export default {
                   ${SearchSelect.render('expense-paid-by', 'Paid By (Team Member)', 'Select a trip first...')}
               </div>
 
-              <div class="grid grid-cols-2 gap-3 relative z-10">
+              <!-- Paid To (NEW: Only visible for "Given Advance") -->
+              <div id="advance-paid-to-container" class="relative z-15 hidden border-t border-gray-100 pt-4 mt-2">
+                  <div class="flex items-center gap-2 mb-2">
+                      <i data-lucide="hand-coins" class="w-4 h-4 text-purple-600"></i>
+                      <span class="text-[10px] font-black text-purple-900 uppercase tracking-widest">Advance Details</span>
+                  </div>
+                  ${SearchSelect.render('expense-paid-to', 'Advance Given To', 'Select receiver...')}
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 relative z-10 pt-2">
                   <div>
                       <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Amount (₹)</label>
                       <input type="number" id="expense-amount" step="any" placeholder="0.00" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors">
                   </div>
                   <div>
-                      <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Paid Date</label>
+                      <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Date</label>
                       <input type="date" id="expense-date" value="${today}" max="${today}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-3.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors">
                   </div>
               </div>
@@ -105,20 +114,15 @@ export default {
   
   async init(router) {
     document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
+    if (window.lucide) window.lucide.createIcons();
 
     const form = document.getElementById('expense-form');
     const amountInput = document.getElementById('expense-amount');
     const dateInput = document.getElementById('expense-date');
     const noteInput = document.getElementById('expense-note');
     const noteAsterisk = document.getElementById('note-required-asterisk');
-    
-    // Receipt UI
-    const receiptInput = document.getElementById('receipt-input');
-    const receiptTrigger = document.getElementById('receipt-trigger');
-    const receiptPreview = document.getElementById('receipt-preview');
-    const receiptPlaceholder = document.getElementById('receipt-placeholder');
-    const clearReceiptBtn = document.getElementById('clear-receipt-btn');
     const submitBtn = document.getElementById('submit-btn');
+    const advancePaidToContainer = document.getElementById('advance-paid-to-container');
     
     // Success Modal UI
     const successModal = document.getElementById('success-modal');
@@ -126,8 +130,15 @@ export default {
     const closeSuccessBtn = document.getElementById('close-success-btn');
 
     let allEmployees = [];
-    let selectedImageFile = null;
     const currentEmpId = localStorage.getItem('emp_id');
+    const currentEmpName = localStorage.getItem('emp_name') || 'Team Member';
+    // Fetch and check access IDs securely from local storage
+    const accessIdsStr = localStorage.getItem('access_ids') || '[]';
+    let userAccessIds = [];
+    try { userAccessIds = JSON.parse(accessIdsStr); } catch(e) {}
+    
+    // Check if the user has access_id 1 (can be stored as string or integer)
+    const hasAdminAccess = userAccessIds.includes("1") || userAccessIds.includes('55');
 
     const uploader = DynamicUploader.init('expense-uploader', {
         maxFiles: 1, 
@@ -188,18 +199,7 @@ export default {
         }
     });
 
-    const typeSelect = SearchSelect.init('expense-type', {
-        isMulti: false,
-        minSearchChars: 0,
-        fetchFunction: async () => [
-            { id: 'Accommodation', title: 'Accommodation' },
-            { id: 'Travel', title: 'Travel' },
-            { id: 'Food', title: 'Food' },
-            { id: 'Miscellaneous', title: 'Miscellaneous' }
-        ]
-    });
-
-    const paidBySelect = SearchSelect.init('expense-paid-by', {
+    const paidToSelect = SearchSelect.init('expense-paid-to', {
         isMulti: false,
         minSearchChars: 0,
         fetchFunction: async () => {
@@ -213,31 +213,107 @@ export default {
                 .filter(emp => empIdsInTrip.includes(emp.employees_id.toString()))
                 .map(emp => ({ 
                     id: emp.employees_id.toString(), 
+                    title: emp.name
+                }));
+        }
+    });
+
+    const typeSelect = SearchSelect.init('expense-type', {
+        isMulti: false,
+        minSearchChars: 0,
+        fetchFunction: async () => {
+            const defaultTypes = [
+                { id: 'Accommodation', title: 'Accommodation' },
+                { id: 'Travel', title: 'Travel' },
+                { id: 'Food', title: 'Food' },
+                { id: 'Miscellaneous', title: 'Miscellaneous' }
+            ];
+            
+            // Only inject the 'Given Advance' option if the user has access_id 1
+            if (hasAdminAccess) {
+                defaultTypes.push({ id: 'Given Advance', title: 'Given Advance' });
+            }
+            
+            return defaultTypes;
+        },
+        onChange: (selected) => {
+            const paidByContainer = document.getElementById('container-expense-paid-by');
+
+            if (selected.length > 0 && selected[0].id === 'Given Advance') {
+                advancePaidToContainer.classList.remove('hidden');
+                noteAsterisk.classList.remove('hidden'); 
+                
+                // 1. Force 'Paid By' to the logged-in user
+                paidBySelect.setSelection([{ 
+                    id: currentEmpId, 
+                    title: currentEmpName, 
+                    subtitle: '(You)' 
+                }]);
+                
+                // 2. Lock the dropdown visually and functionally
+                paidByContainer.classList.add('pointer-events-none', 'opacity-60');
+            } else {
+                advancePaidToContainer.classList.add('hidden');
+                paidToSelect.clear();
+                
+                // 1. Unlock the 'Paid By' dropdown
+                paidByContainer.classList.remove('pointer-events-none', 'opacity-60');
+                paidBySelect.clear();
+                
+                // Toggle Note Asterisk for Miscellaneous
+                if (selected.length > 0 && selected[0].id === 'Miscellaneous') {
+                    noteAsterisk.classList.remove('hidden');
+                } else {
+                    noteAsterisk.classList.add('hidden');
+                }
+            }
+        }
+    });
+
+    const paidBySelect = SearchSelect.init('expense-paid-by', {
+        isMulti: false,
+        minSearchChars: 0,
+        fetchFunction: async () => {
+            const selectedType = typeSelect.getSelected();
+            
+            // If it is an Advance, bypass the trip check and strictly return the logged-in user
+            if (selectedType.length > 0 && selectedType[0].id === 'Given Advance') {
+                return [{ 
+                    id: currentEmpId, 
+                    title: currentEmpName,
+                    subtitle: '(You)'
+                }];
+            }
+
+            // Normal logic: Filter by trip employees
+            const selectedTrip = tripSelect.getSelected();
+            if (selectedTrip.length === 0) return [];
+            
+            const trip = selectedTrip[0].raw;
+            const empIdsInTrip = trip.employees_ids ? trip.employees_ids.split(',').map(id => id.trim()) : [];
+            
+            return allEmployees
+                .filter(emp => empIdsInTrip.includes(emp.employees_id.toString()))
+                .map(emp => ({ 
+                    id: emp.employees_id.toString(), 
                     title: emp.name,
-                    // Optionally sort the logged-in user to the top visually, or just display them normally
                     subtitle: emp.employees_id.toString() === currentEmpId ? "(You)" : ""
                 }));
         }
     });
 
-    // Automatically Clear "Paid By" if the Trip changes or is cleared
-    document.getElementById('input-trip-select').addEventListener('input', () => paidBySelect.clear());
-    document.getElementById('clear-trip-select')?.addEventListener('click', () => paidBySelect.clear());
-
-    // Toggle Mandatory Note Asterisk based on Type Selection
-    document.getElementById('input-expense-type').addEventListener('blur', () => {
-        setTimeout(() => {
-            const selectedType = typeSelect.getSelected();
-            if (selectedType.length > 0 && selectedType[0].id === 'Miscellaneous') {
-                noteAsterisk.classList.remove('hidden');
-            } else {
-                noteAsterisk.classList.add('hidden');
-            }
-        }, 200);
+    // Automatically Clear user selections if the Trip changes
+    document.getElementById('input-trip-select').addEventListener('input', () => {
+        paidBySelect.clear();
+        paidToSelect.clear();
+    });
+    document.getElementById('clear-trip-select')?.addEventListener('click', () => {
+        paidBySelect.clear();
+        paidToSelect.clear();
     });
 
     // ==========================================
-    // 4. AUTO-ROUND AMOUNT (Blur Event)
+    // 4. AUTO-ROUND AMOUNT
     // ==========================================
     amountInput.addEventListener('blur', (e) => {
         let val = parseFloat(e.target.value);
@@ -247,34 +323,7 @@ export default {
     });
 
     // ==========================================
-    // 5. IMAGE UPLOAD HANDLING
-    // ==========================================
-    receiptTrigger.addEventListener('click', () => receiptInput.click());
-
-    receiptInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-
-        selectedImageFile = file;
-        receiptPreview.src = URL.createObjectURL(file);
-        
-        receiptPlaceholder.classList.add('hidden');
-        receiptPreview.classList.remove('hidden');
-        clearReceiptBtn.classList.remove('hidden');
-        
-        receiptInput.value = ''; // Reset input
-    });
-
-    clearReceiptBtn.addEventListener('click', () => {
-        selectedImageFile = null;
-        receiptPreview.src = '';
-        receiptPlaceholder.classList.remove('hidden');
-        receiptPreview.classList.add('hidden');
-        clearReceiptBtn.classList.add('hidden');
-    });
-
-    // ==========================================
-    // 6. FORM SUBMISSION (2-Step Process)
+    // 5. FORM SUBMISSION
     // ==========================================
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -284,7 +333,19 @@ export default {
         const selectedType = typeSelect.getSelected();
         const selectedPaidBy = paidBySelect.getSelected();
         
-        // Use uploader.getFiles() to check if file exists
+        if (selectedTrip.length === 0) return Toast.show("Please select a trip.", true);
+        if (selectedType.length === 0) return Toast.show("Please select an expense type.", true);
+        if (selectedPaidBy.length === 0) return Toast.show("Please select who paid.", true);
+        
+        let advanceGivenToId = null;
+        
+        // Specific validation for 'Given Advance'
+        if (selectedType[0].id === 'Given Advance') {
+            const selectedPaidTo = paidToSelect.getSelected();
+            if (selectedPaidTo.length === 0) return Toast.show("Please select who received the advance.", true);
+            advanceGivenToId = selectedPaidTo[0].id;
+        }
+
         if (uploader.getFiles().length === 0) return Toast.show("Please attach a receipt image.", true);
         
         submitBtn.innerText = "Submitting...";
@@ -293,17 +354,14 @@ export default {
         try {
             const fi_expense_id = generateExpenseId(); 
             
-            // Rename the file dynamically in the state before uploading
             const filesState = uploader.getFiles();
             const ext = '.' + filesState[0].file.name.split('.').pop();
             filesState[0].customName = `receipt_${fi_expense_id}${ext}`;
 
-            // Component handles the file upload to Index.php
             const uploadSuccess = await uploader.startUpload();
 
             if (!uploadSuccess) throw new Error("Failed to upload the receipt image securely.");
 
-            // Step 2: Save the database record via Accounts API
             const AccountsAPI = new ServerTarget('Accounts');
             const expensePayload = {
                 fi_trip_expense_id: fi_expense_id,
@@ -316,6 +374,11 @@ export default {
                 created_by: currentEmpId,
                 image_name: filesState[0].customName 
             };
+            
+            // Inject the extra parameter if Advance was selected
+            if (advanceGivenToId) {
+                expensePayload.advance_given_to = advanceGivenToId;
+            }
 
             const dbResult = await AccountsAPI.call('submitTripExpense', expensePayload);
 
@@ -324,6 +387,8 @@ export default {
                 tripSelect.clear();
                 typeSelect.clear();
                 paidBySelect.clear();
+                paidToSelect.clear();
+                advancePaidToContainer.classList.add('hidden');
                 uploader.clear();
                 
                 successCodeDisplay.innerText = fi_expense_id;
@@ -338,7 +403,6 @@ export default {
         }
     });
 
-    // Close Success Modal
     closeSuccessBtn.addEventListener('click', () => {
         successModal.classList.add('hidden');
         successModal.classList.remove('flex');

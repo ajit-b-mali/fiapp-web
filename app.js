@@ -15,7 +15,6 @@ import TravelExpenseView from './modules/travel-expense/travel-expense.view.js';
 import ExpenseHistoryView from './modules/travel-expense/expense-history.view.js';
 import PurchaseBillView from './modules/accounts/purchase-bill.view.js';
 import DSIReportView from './modules/dsi/dsi-report.view.js';
-import liveTrackingView from './modules/out-station/live-tracking.view.js';
 import LiveMapView from './modules/out-station/live-map.view.js';
 
 // Map Routes
@@ -30,7 +29,6 @@ const routes = {
   'expense-history': ExpenseHistoryView,
   'purchase-bill': PurchaseBillView,
   'dsi-report': DSIReportView,
-  'live-tracking': liveTrackingView,
   'live-map': LiveMapView
 };
 

@@ -2,6 +2,46 @@
 import { ServerTarget } from '../core/server.js';
 import { Toast } from './toast.js';
 
+// --- NEW: Lightweight Fullscreen Image Previewer ---
+const showLightbox = (url, name) => {
+    let lightbox = document.getElementById('fi-lightbox');
+    if (!lightbox) {
+        lightbox = document.createElement('div');
+        lightbox.id = 'fi-lightbox';
+        lightbox.className = 'fixed inset-0 z-[10000] bg-black/95 flex flex-col items-center justify-center opacity-0 transition-opacity duration-300 backdrop-blur-md';
+        lightbox.innerHTML = `
+            <div class="absolute top-5 right-5 text-white p-2.5 cursor-pointer z-50 bg-white/10 rounded-full hover:bg-white/20 active:scale-90 transition-all" id="fi-lightbox-close">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </div>
+            <div class="absolute top-7 left-5 text-white text-sm font-bold truncate max-w-[70%] drop-shadow-md" id="fi-lightbox-title"></div>
+            <img id="fi-lightbox-img" class="max-w-[95vw] max-h-[85vh] object-contain rounded-xl shadow-2xl transition-transform duration-300 scale-95" src="">
+        `;
+        document.body.appendChild(lightbox);
+        
+        const closeLightbox = () => {
+            lightbox.classList.add('opacity-0');
+            document.getElementById('fi-lightbox-img').classList.add('scale-95');
+            setTimeout(() => lightbox.classList.add('hidden'), 300);
+        };
+        
+        document.getElementById('fi-lightbox-close').addEventListener('click', closeLightbox);
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) closeLightbox(); // Close if clicked outside image
+        });
+    }
+    
+    document.getElementById('fi-lightbox-title').innerText = name;
+    const imgEl = document.getElementById('fi-lightbox-img');
+    imgEl.src = url;
+    
+    lightbox.classList.remove('hidden');
+    // Force browser reflow to ensure the transition animates
+    void lightbox.offsetWidth;
+    lightbox.classList.remove('opacity-0');
+    imgEl.classList.remove('scale-95');
+    imgEl.classList.add('scale-100');
+};
+
 export const DynamicUploader = {
     render(id, label = "Attach Media & Documents", showCount = true) {
         return `
@@ -126,10 +166,10 @@ export const DynamicUploader = {
                     const li = document.createElement('li');
                     li.className = 'bg-white border border-gray-200 p-3 rounded-xl flex flex-col gap-3 shadow-sm relative transition-all';
                     
-                    // NEW: Sleek visual cues for renaming with Dashed border and Pencil icon
                     li.innerHTML = `
                         <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 flex-shrink-0 bg-gray-50 rounded-lg border border-gray-100 overflow-hidden flex items-center justify-center">
+                            <!-- NEW: Added hover effect and cursor-pointer to the image container -->
+                            <div class="image-preview-trigger w-12 h-12 flex-shrink-0 bg-gray-50 rounded-lg border border-gray-100 overflow-hidden flex items-center justify-center ${item.isImage ? 'cursor-pointer hover:opacity-75 transition-opacity ring-2 ring-transparent active:ring-blue-400' : ''}">
                                 ${item.isImage ? `<img src="${item.previewUrl}" class="w-full h-full object-cover">` : `<i data-lucide="file" class="text-gray-400"></i>`}
                             </div>
                             <div class="flex-1 min-w-0 flex flex-col justify-center pt-1">
@@ -146,6 +186,13 @@ export const DynamicUploader = {
                         <input type="text" class="desc-input w-full text-xs text-gray-600 bg-gray-50 p-2.5 rounded-lg border border-gray-200 outline-none focus:border-blue-500 font-medium placeholder:text-gray-400" value="${item.description}" placeholder="Add an optional note...">
                     `;
                     
+                    // Bind the preview click event
+                    if (item.isImage) {
+                        li.querySelector('.image-preview-trigger').addEventListener('click', () => {
+                            showLightbox(item.previewUrl, item.customName);
+                        });
+                    }
+
                     li.querySelector('.rename-input').addEventListener('input', e => item.customName = e.target.value);
                     li.querySelector('.desc-input').addEventListener('input', e => item.description = e.target.value);
                     
@@ -186,7 +233,6 @@ export const DynamicUploader = {
                 const file = compressImages ? await optimizeImage(originalFile) : originalFile;
                 const isImage = file.type.startsWith('image/');
                 
-                // NEW: Apply auto-renaming logic
                 const smartName = getCleanFilename(file.name);
                 
                 filesState.push({
@@ -249,6 +295,7 @@ export const DynamicUploader = {
 
                 const groupKeys = Object.keys(pathGroups);
                 let currentGroup = 1;
+                let lastUploadResult = null; 
 
                 for (const path of groupKeys) {
                     const formData = new FormData();
@@ -275,11 +322,13 @@ export const DynamicUploader = {
                         progContainer.classList.add('hidden');
                         return false; 
                     }
+                    
+                    lastUploadResult = result; 
                     currentGroup++;
                 }
 
                 progContainer.classList.add('hidden');
-                return true;
+                return lastUploadResult; 
             }
         };
     }

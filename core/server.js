@@ -15,7 +15,6 @@ export class ServerTarget {
       targetpage: this.targetpage,
       funCall: funCall,
       params: params
-      // Removed session_var: let PHP handle it via cookies!
     };
     return await API.post(SERVER_URL, payload);
   }

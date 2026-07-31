@@ -19,7 +19,7 @@ export const CONFIG = {
   get PROFILE_PHOTO_PATH() {
     return CONFIG.ENV === 'dev' 
       ? 'https://ferrites-india.com/FIProjScripts/Dev/' 
-      : 'https://ferrites-india.com/FIProjScripts/Dev/';
+      : 'https://ferrites-india.com/FIProjScripts/Live/';
   },
 
   get BASE_URL() {

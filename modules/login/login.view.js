@@ -105,6 +105,16 @@ export default {
         localStorage.setItem('emp_name', data.name || username);
         localStorage.setItem('emp_id', data.employees_id || '');
         localStorage.setItem('emp_photo', data.ProfilePhoto || ''); 
+        localStorage.setItem('access_ids', JSON.stringify(data.access_ids || []));
+
+        if (window.AppChannel) {
+            window.AppChannel.postMessage(JSON.stringify({
+                action: 'on_login_success',
+                emp_id: data.employees_id,
+                is_on_leave: false
+            }));
+        }
+
         if (window.updateMenuUserInfo) window.updateMenuUserInfo();
         passwordInput.value = '';
         router.navigateReplaceRoot('dashboard');
