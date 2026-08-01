@@ -189,14 +189,14 @@ FILE: .\index.html
       </div>
     </div>
 
-    <!-- Menu Links (FIX: overflow-y-scroll prevents layout shifting) -->
+    <!-- Menu Links -->
     <div class="flex-1 overflow-y-scroll p-4 flex flex-col gap-1 mini-scrollbar">
       
       <button class="nav-btn flex items-center gap-3 p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 transition-colors w-full text-left" data-target="dashboard">
         <i data-lucide="layout-dashboard" class="w-5 h-5 text-gray-400"></i> Dashboard
       </button>
 
-      <!-- PROJECTS GROUP -->
+      <!-- PROJECTS GROUP (Now contains Purchase & Stock Bills) -->
       <div class="menu-group group mt-2">
         <button class="menu-group-trigger flex items-center justify-between p-3.5 rounded-xl hover:bg-blue-50 font-semibold text-gray-700 w-full transition-colors active:bg-blue-100">
             <div class="flex items-center gap-3">
@@ -206,7 +206,6 @@ FILE: .\index.html
         </button>
         <div class="grid grid-rows-[0fr] group-[.is-open]:grid-rows-[1fr] transition-all duration-300 ease-in-out">
             <div class="overflow-hidden">
-                <!-- FIX: Added polished submenu dot-indicators and hover styles -->
                 <div class="pl-11 pr-2 py-1 space-y-0.5 border-l-2 border-gray-100 ml-5 my-1">
                     <button class="nav-btn group/sub flex items-center gap-3 p-2.5 rounded-lg hover:bg-blue-50 text-gray-500 hover:text-blue-700 font-semibold transition-colors w-full text-sm text-left" data-target="project-add-file">
                       <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-blue-500 transition-colors"></span>
@@ -220,16 +219,21 @@ FILE: .\index.html
                       <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-blue-500 transition-colors"></span>
                       Test Reports
                     </button>
+                    <button class="nav-btn group/sub flex items-center gap-3 p-2.5 rounded-lg hover:bg-blue-50 text-gray-500 hover:text-blue-700 font-semibold transition-colors w-full text-sm text-left" data-target="purchase-bill">
+                      <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-blue-500 transition-colors"></span>
+                      Purchase & Stock Bills
+                    </button>
                 </div>
             </div>
         </div>
       </div>
 
-      <!-- OUT-STATION GROUP -->
+      <!-- MAKE MY TRIP GROUP (Formerly Out-Station) -->
       <div class="menu-group group mt-1">
         <button class="menu-group-trigger flex items-center justify-between p-3.5 rounded-xl hover:bg-orange-50 font-semibold text-gray-700 w-full transition-colors active:bg-orange-100">
             <div class="flex items-center gap-3">
-                <i data-lucide="map-pin" class="w-5 h-5 text-orange-500"></i> Out-Station
+                <!-- Upgraded Icon to a Plane -->
+                <i data-lucide="plane" class="w-5 h-5 text-orange-500"></i> Make My Trip
             </div>
             <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform duration-300 group-[.is-open]:rotate-180"></i>
         </button>
@@ -257,31 +261,12 @@ FILE: .\index.html
         </div>
       </div>
 
-      <!-- FINANCE GROUP -->
-      <div class="menu-group group mt-1">
-        <button class="menu-group-trigger flex items-center justify-between p-3.5 rounded-xl hover:bg-emerald-50 font-semibold text-gray-700 w-full transition-colors active:bg-emerald-100">
-            <div class="flex items-center gap-3">
-                <i data-lucide="receipt" class="w-5 h-5 text-emerald-500"></i> Accounts
-            </div>
-            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform duration-300 group-[.is-open]:rotate-180"></i>
-        </button>
-        <div class="grid grid-rows-[0fr] group-[.is-open]:grid-rows-[1fr] transition-all duration-300 ease-in-out">
-            <div class="overflow-hidden">
-                <div class="pl-11 pr-2 py-1 space-y-0.5 border-l-2 border-gray-100 ml-5 my-1">
-                    <button class="nav-btn group/sub flex items-center gap-3 p-2.5 rounded-lg hover:bg-emerald-50 text-gray-500 hover:text-emerald-600 font-semibold transition-colors w-full text-sm text-left" data-target="purchase-bill">
-                      <span class="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/sub:bg-emerald-500 transition-colors"></span>
-                      Purchase Bills
-                    </button>
-                </div>
-            </div>
-        </div>
-      </div>
-
       <!-- DSI GROUP -->
       <div class="menu-group group mt-1">
         <button class="menu-group-trigger flex items-center justify-between p-3.5 rounded-xl hover:bg-emerald-50 font-semibold text-gray-700 w-full transition-colors active:bg-emerald-100">
             <div class="flex items-center gap-3">
-                <i data-lucide="receipt" class="w-5 h-5 text-emerald-500"></i> DSI
+                <!-- Upgraded Icon to Trending Up -->
+                <i data-lucide="trending-up" class="w-5 h-5 text-emerald-500"></i> DSI
             </div>
             <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform duration-300 group-[.is-open]:rotate-180"></i>
         </button>
@@ -789,6 +774,46 @@ FILE: .\components\dynamic-uploader.js
 import { ServerTarget } from '../core/server.js';
 import { Toast } from './toast.js';
 
+// --- NEW: Lightweight Fullscreen Image Previewer ---
+const showLightbox = (url, name) => {
+    let lightbox = document.getElementById('fi-lightbox');
+    if (!lightbox) {
+        lightbox = document.createElement('div');
+        lightbox.id = 'fi-lightbox';
+        lightbox.className = 'fixed inset-0 z-[10000] bg-black/95 flex flex-col items-center justify-center opacity-0 transition-opacity duration-300 backdrop-blur-md';
+        lightbox.innerHTML = `
+            <div class="absolute top-5 right-5 text-white p-2.5 cursor-pointer z-50 bg-white/10 rounded-full hover:bg-white/20 active:scale-90 transition-all" id="fi-lightbox-close">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </div>
+            <div class="absolute top-7 left-5 text-white text-sm font-bold truncate max-w-[70%] drop-shadow-md" id="fi-lightbox-title"></div>
+            <img id="fi-lightbox-img" class="max-w-[95vw] max-h-[85vh] object-contain rounded-xl shadow-2xl transition-transform duration-300 scale-95" src="">
+        `;
+        document.body.appendChild(lightbox);
+        
+        const closeLightbox = () => {
+            lightbox.classList.add('opacity-0');
+            document.getElementById('fi-lightbox-img').classList.add('scale-95');
+            setTimeout(() => lightbox.classList.add('hidden'), 300);
+        };
+        
+        document.getElementById('fi-lightbox-close').addEventListener('click', closeLightbox);
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) closeLightbox(); // Close if clicked outside image
+        });
+    }
+    
+    document.getElementById('fi-lightbox-title').innerText = name;
+    const imgEl = document.getElementById('fi-lightbox-img');
+    imgEl.src = url;
+    
+    lightbox.classList.remove('hidden');
+    // Force browser reflow to ensure the transition animates
+    void lightbox.offsetWidth;
+    lightbox.classList.remove('opacity-0');
+    imgEl.classList.remove('scale-95');
+    imgEl.classList.add('scale-100');
+};
+
 export const DynamicUploader = {
     render(id, label = "Attach Media & Documents", showCount = true) {
         return `
@@ -913,10 +938,10 @@ export const DynamicUploader = {
                     const li = document.createElement('li');
                     li.className = 'bg-white border border-gray-200 p-3 rounded-xl flex flex-col gap-3 shadow-sm relative transition-all';
                     
-                    // NEW: Sleek visual cues for renaming with Dashed border and Pencil icon
                     li.innerHTML = `
                         <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 flex-shrink-0 bg-gray-50 rounded-lg border border-gray-100 overflow-hidden flex items-center justify-center">
+                            <!-- NEW: Added hover effect and cursor-pointer to the image container -->
+                            <div class="image-preview-trigger w-12 h-12 flex-shrink-0 bg-gray-50 rounded-lg border border-gray-100 overflow-hidden flex items-center justify-center ${item.isImage ? 'cursor-pointer hover:opacity-75 transition-opacity ring-2 ring-transparent active:ring-blue-400' : ''}">
                                 ${item.isImage ? `<img src="${item.previewUrl}" class="w-full h-full object-cover">` : `<i data-lucide="file" class="text-gray-400"></i>`}
                             </div>
                             <div class="flex-1 min-w-0 flex flex-col justify-center pt-1">
@@ -933,6 +958,13 @@ export const DynamicUploader = {
                         <input type="text" class="desc-input w-full text-xs text-gray-600 bg-gray-50 p-2.5 rounded-lg border border-gray-200 outline-none focus:border-blue-500 font-medium placeholder:text-gray-400" value="${item.description}" placeholder="Add an optional note...">
                     `;
                     
+                    // Bind the preview click event
+                    if (item.isImage) {
+                        li.querySelector('.image-preview-trigger').addEventListener('click', () => {
+                            showLightbox(item.previewUrl, item.customName);
+                        });
+                    }
+
                     li.querySelector('.rename-input').addEventListener('input', e => item.customName = e.target.value);
                     li.querySelector('.desc-input').addEventListener('input', e => item.description = e.target.value);
                     
@@ -973,7 +1005,6 @@ export const DynamicUploader = {
                 const file = compressImages ? await optimizeImage(originalFile) : originalFile;
                 const isImage = file.type.startsWith('image/');
                 
-                // NEW: Apply auto-renaming logic
                 const smartName = getCleanFilename(file.name);
                 
                 filesState.push({
@@ -1036,6 +1067,7 @@ export const DynamicUploader = {
 
                 const groupKeys = Object.keys(pathGroups);
                 let currentGroup = 1;
+                let lastUploadResult = null; 
 
                 for (const path of groupKeys) {
                     const formData = new FormData();
@@ -1062,11 +1094,13 @@ export const DynamicUploader = {
                         progContainer.classList.add('hidden');
                         return false; 
                     }
+                    
+                    lastUploadResult = result; 
                     currentGroup++;
                 }
 
                 progContainer.classList.add('hidden');
-                return true;
+                return lastUploadResult; 
             }
         };
     }
@@ -1337,8 +1371,7 @@ export const SearchSelect = {
     },
 
     init(id, options = {}) {
-        const { isMulti = false, minSearchChars = 0, privacyMode = false, fetchFunction, defaultSelection = [] } = options;
-
+        const { isMulti = false, minSearchChars = 0, privacyMode = false, fetchFunction, defaultSelection = [], onChange } = options;
         const container = document.getElementById(`container-${id}`);
         const input = document.getElementById(`input-${id}`);
         const dropdown = document.getElementById(`dropdown-${id}`);
@@ -1439,6 +1472,7 @@ export const SearchSelect = {
             } else { selectedItems = [item]; }
             dropdown.classList.add('hidden');
             updateUI();
+            if (onChange) onChange(selectedItems);
         };
 
         input.addEventListener('focus', async () => {
@@ -1467,6 +1501,7 @@ export const SearchSelect = {
             dropdown.classList.add('hidden');
             updateUI();
             input.focus(); 
+            if (onChange) onChange(selectedItems);
         });
 
         const outsideClickListener = (e) => {
@@ -1853,32 +1888,73 @@ FILE: .\core\config.js
 
 // core/config.js
 
-export const CONFIG = {
-  // 'dev' for local testing, 'prod' for live app
-  ENV: 'dev', 
-  
-  // Set to true to show the floating on-screen console
-  DEBUG_MODE: true, 
+// 1. Read the environment from the URL (e.g., ?env=live)
+// Fallback to 'dev' if you open it in a normal desktop browser without parameters
+const urlParams = new URLSearchParams(window.location.search);
+const currentEnv = urlParams.get('env') || 'dev'; 
 
-  // Set to true only when you want to see successful API calls
+export const CONFIG = {
+  // 'local', 'dev', or 'live'
+  ENV: currentEnv, 
+  
+  // 2. Automatically disable the floating console on 'live'
+  DEBUG_MODE: currentEnv !== 'live', 
+
   LOG_NETWORK: false,
 
   // URL configurations
   URLS: {
-    dev: 'https://ferrites-india.com', // Update this to your local PHP path if needed
-    prod: 'https://ferrites-india.com'
+    local: 'http://192.168.1.104:5501',
+    dev: 'https://ferrites-india.com',
+    live: 'https://ferrites-india.com'
   },
 
   get PROFILE_PHOTO_PATH() {
-    return CONFIG.ENV === 'dev' 
-      ? 'https://ferrites-india.com/FIProjScripts/Dev/' 
+    return this.ENV === 'live' 
+      ? 'https://ferrites-india.com/FIProjScripts/Live/' 
       : 'https://ferrites-india.com/FIProjScripts/Dev/';
   },
 
   get BASE_URL() {
-    return this.ENV === 'dev' ? this.URLS.dev : this.URLS.prod;
+    if (this.ENV === 'live') return this.URLS.live;
+    if (this.ENV === 'local') return this.URLS.local;
+    return this.URLS.dev; // Default
+  },
+
+  get SERVER_URL() {
+    if (this.ENV === 'live') return '/FIProjScripts/Live/scripts/URLServerConnect.php';
+    return '/FIProjScripts/Dev/scripts/URLServerConnect.php';
   }
 };
+
+// // core/config.js
+
+// export const CONFIG = {
+//   // 'dev' for local testing, 'prod' for live app
+//   ENV: 'dev', 
+  
+//   // Set to true to show the floating on-screen console
+//   DEBUG_MODE: true, 
+
+//   // Set to true only when you want to see successful API calls
+//   LOG_NETWORK: false,
+
+//   // URL configurations
+//   URLS: {
+//     dev: 'https://ferrites-india.com', // Update this to your local PHP path if needed
+//     prod: 'https://ferrites-india.com'
+//   },
+
+//   get PROFILE_PHOTO_PATH() {
+//     return CONFIG.ENV === 'dev' 
+//       ? 'https://ferrites-india.com/FIProjScripts/Dev/' 
+//       : 'https://ferrites-india.com/FIProjScripts/Live/';
+//   },
+
+//   get BASE_URL() {
+//     return this.ENV === 'dev' ? this.URLS.dev : this.URLS.prod;
+//   }
+// };
 
 ============================================================
 FILE: .\core\router.js
@@ -1984,8 +2060,9 @@ FILE: .\core\server.js
 
 // core/server.js
 import { API } from './api.js';
+import { CONFIG } from './config.js';
 
-const SERVER_URL = '/FIProjScripts/Dev/scripts/URLServerConnect.php';
+const SERVER_URL = CONFIG.SERVER_URL;
 
 // core/server.js (Update these two classes)
 
@@ -1999,7 +2076,6 @@ export class ServerTarget {
       targetpage: this.targetpage,
       funCall: funCall,
       params: params
-      // Removed session_var: let PHP handle it via cookies!
     };
     return await API.post(SERVER_URL, payload);
   }
@@ -2091,7 +2167,7 @@ class BatchBuilder {
 }
 
 ============================================================
-FILE: .\modules\accounts\purchase-bill.view.js
+FILE: .\modules\accounts\.delete.purchase-bill.view.js
 ============================================================
 
 // modules/finance/purchase-bill.view.js
@@ -2491,6 +2567,668 @@ export default {
 };
 
 ============================================================
+FILE: .\modules\accounts\purchase-bill.view.js
+============================================================
+
+// modules/accounts/purchase-bill.view.js
+import { ServerTarget } from '../../core/server.js';
+import { Toast } from '../../components/toast.js';
+import { SearchSelect } from '../../components/search-select.js';
+import { DynamicUploader } from '../../components/dynamic-uploader.js';
+import { Modal } from '../../components/modal.js';
+
+export default {
+  render() {
+    return `
+      <header class="bg-white px-3 py-2 flex items-center justify-between sticky top-0 z-50 shadow-sm border-b border-gray-100">
+        <div class="flex items-center gap-2">
+            <button id="hamburger-btn" class="p-1 -ml-1 text-gray-700 active:scale-95 transition-transform">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <h1 class="text-base font-extrabold text-gray-900 leading-none tracking-tight">Purchase Bills</h1>
+        </div>
+      </header>
+
+      <!-- TAB NAVIGATION -->
+      <div class="flex border-b border-gray-200 bg-white sticky top-[48px] z-40 shadow-sm">
+        <button id="tab-purchase" class="flex-1 py-3 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors bg-blue-50/50 text-sm">Purchase Bills</button>
+        <button id="tab-stock" class="flex-1 py-3 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors text-sm">Stock Bills</button>
+      </div>
+
+      <div class="p-3 pb-24 bg-gray-100 min-h-screen animate-fade-up">
+        
+        <!-- ============================================== -->
+        <!-- VIEW 1: PURCHASE BILLS (EXISTING) -->
+        <!-- ============================================== -->
+        <div id="view-purchase">
+            <div class="bg-blue-50 border border-blue-200 p-2.5 rounded-lg mb-3 shadow-sm">
+                <p class="text-[10px] font-bold text-blue-900 leading-tight flex gap-1.5 items-center">
+                    <i data-lucide="info" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                    <span>UPI transaction screenshots serve as absolute proof in disputes.</span>
+                </p>
+            </div>
+
+            <form id="bill-form" class="space-y-3">
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex gap-2 relative z-[50]">
+                  <div class="flex-1 relative z-30">
+                      ${SearchSelect.render('bill-paid-by', 'Paid By', 'Search...')}
+                  </div>
+                  <div class="w-1/3 relative z-20">
+                      <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Total (â‚¹)</label>
+                      <input type="number" id="bill-total-amount" step="any" placeholder="0.00" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors text-sm">
+                  </div>
+              </div>
+
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[40]">
+                  <div class="flex items-center justify-between mb-2 border-b border-gray-100 pb-2">
+                      <h2 class="text-[10px] font-black text-blue-900 uppercase tracking-widest flex items-center gap-1">
+                         <i data-lucide="network" class="w-3.5 h-3.5 text-purple-600"></i> Split Details
+                      </h2>
+                      <button type="button" id="add-project-btn" class="flex items-center gap-1 bg-blue-50 text-blue-600 px-2 py-1 rounded border border-blue-100 font-bold text-[10px] hover:bg-blue-100 active:scale-95 transition-all">
+                          <i data-lucide="plus" class="w-3 h-3"></i> Add Project
+                      </button>
+                  </div>
+                  <div id="project-groups-container" class="space-y-3"></div>
+                  <div id="empty-items-state" class="text-center py-5 text-gray-400 text-xs font-medium border border-dashed border-gray-200 bg-gray-50 rounded-lg">
+                      Click "Add Project" to begin splitting the bill.
+                  </div>
+              </div>
+
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[10]">
+                 ${DynamicUploader.render('bill-uploader', 'Receipt Image', false)}
+              </div>
+
+              <div class="pt-1 relative z-0">
+                <button id="submit-btn" type="submit" class="w-full font-bold py-3 rounded-lg transition-colors active:scale-[0.98] bg-blue-600 active:bg-blue-700 text-white shadow-md text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i> Submit Bill
+                </button>
+              </div>
+            </form>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- VIEW 2: STOCK BILLS (NEW) -->
+        <!-- ============================================== -->
+        <div id="view-stock" class="hidden">
+            <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg mb-3 shadow-sm">
+                <p class="text-[10px] font-bold text-emerald-900 leading-tight flex gap-1.5 items-center">
+                    <i data-lucide="package-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                    <span>Log physical components received and update inventory quantities instantly.</span>
+                </p>
+            </div>
+
+            <form id="stock-bill-form" class="space-y-3">
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 flex gap-2 relative z-[50]">
+                  <div class="flex-1 relative z-30">
+                      ${SearchSelect.render('stock-paid-by', 'Paid By', 'Search...')}
+                  </div>
+                  <div class="w-1/3 relative z-20">
+                      <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Total (â‚¹)</label>
+                      <input type="number" id="stock-total-amount" step="any" placeholder="0.00" required class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 outline-none focus:border-emerald-500 font-bold text-gray-800 transition-colors text-sm">
+                  </div>
+              </div>
+
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[40]">
+                  <div class="flex items-center justify-between mb-2 border-b border-gray-100 pb-2">
+                      <h2 class="text-[10px] font-black text-emerald-900 uppercase tracking-widest flex items-center gap-1">
+                         <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-600"></i> Components Updated
+                      </h2>
+                      <button type="button" id="add-stock-row-btn" class="flex items-center gap-1 bg-emerald-50 text-emerald-600 px-2 py-1 rounded border border-emerald-100 font-bold text-[10px] hover:bg-emerald-100 active:scale-95 transition-all">
+                          <i data-lucide="plus" class="w-3 h-3"></i> Add Row
+                      </button>
+                  </div>
+                  <div id="stock-rows-container" class="space-y-3"></div>
+                  <div id="stock-empty-state" class="text-center py-5 text-gray-400 text-xs font-medium border border-dashed border-gray-200 bg-gray-50 rounded-lg">
+                      Click "Add Row" to attach a stock component.
+                  </div>
+              </div>
+
+              <div class="bg-white p-3 rounded-lg shadow-sm border border-gray-200 relative z-[10]">
+                 ${DynamicUploader.render('stock-uploader', 'Stock Bill Receipt', false)}
+              </div>
+
+              <div class="pt-1 relative z-0">
+                <button id="submit-stock-btn" type="submit" class="w-full font-bold py-3 rounded-lg transition-colors active:scale-[0.98] bg-emerald-600 active:bg-emerald-700 text-white shadow-md text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i> Update Stock
+                </button>
+              </div>
+            </form>
+        </div>
+
+      </div>
+
+      ${Modal.render('success-modal', `
+        <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="check" class="w-6 h-6 text-green-600"></i>
+        </div>
+        <h3 class="text-base font-black text-gray-900 mb-1 text-center">Submission Successful!</h3>
+        <p class="text-xs text-gray-500 mb-4 font-medium text-center">Your records and receipts have been safely logged into the system.</p>
+        <button id="close-success-btn" class="w-full bg-gray-900 active:bg-black text-white font-bold py-2.5 rounded-lg shadow-sm transition-transform active:scale-95 text-xs">
+            Done
+        </button>
+      `)}
+    `;
+  },
+  
+  async init(router) {
+    document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
+    if (window.lucide) window.lucide.createIcons();
+
+    const currentEmpId = localStorage.getItem('emp_id');
+    const currentEmpName = localStorage.getItem('emp_name') || 'Team Member';
+    const defaultUserSelect = [{ id: currentEmpId, title: currentEmpName, subtitle: '(You)' }];
+
+    // --- TAB SWITCHING LOGIC ---
+    const tabPurchase = document.getElementById('tab-purchase');
+    const tabStock = document.getElementById('tab-stock');
+    const viewPurchase = document.getElementById('view-purchase');
+    const viewStock = document.getElementById('view-stock');
+
+    tabPurchase.onclick = () => {
+        tabPurchase.className = "flex-1 py-3 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors bg-blue-50/50 text-sm";
+        tabStock.className = "flex-1 py-3 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors text-sm";
+        viewPurchase.classList.remove('hidden');
+        viewStock.classList.add('hidden');
+    };
+
+    tabStock.onclick = () => {
+        tabStock.className = "flex-1 py-3 font-bold text-emerald-600 border-b-2 border-emerald-600 transition-colors bg-emerald-50/50 text-sm";
+        tabPurchase.className = "flex-1 py-3 font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-800 transition-colors text-sm";
+        viewStock.classList.remove('hidden');
+        viewPurchase.classList.add('hidden');
+    };
+
+    // Shared UI
+    document.getElementById('close-success-btn').addEventListener('click', () => Modal.hide('success-modal'));
+
+    // =========================================================================
+    // SECTION A: PURCHASE BILL LOGIC (Existing)
+    // =========================================================================
+    const formPurchase = document.getElementById('bill-form');
+    const submitPurchaseBtn = document.getElementById('submit-btn');
+    const amountPurchaseInput = document.getElementById('bill-total-amount');
+    const projectContainer = document.getElementById('project-groups-container');
+    const emptyState = document.getElementById('empty-items-state');
+    const addProjectBtn = document.getElementById('add-project-btn');
+    
+    const uploaderPurchase = DynamicUploader.init('bill-uploader', {
+        maxFiles: 1, accept: 'image/*', encryption: false, compressImages: true, uploadFolder: 'PurchaseBillPhoto/' 
+    });
+
+    const paidBySelectPurchase = SearchSelect.init('bill-paid-by', {
+        isMulti: false, minSearchChars: 0, privacyMode: false,
+        defaultSelection: defaultUserSelect,
+        fetchFunction: async () => {
+            const list = await new ServerTarget('Employees').call('getEmployeeList') || []; 
+            return list.map(e => ({ id: e.employees_id.toString(), title: e.name, subtitle: e.employees_id.toString() === currentEmpId ? "(You)" : "" }));
+        }
+    });
+
+    amountPurchaseInput.addEventListener('blur', (e) => {
+        let val = parseFloat(e.target.value);
+        if (!isNaN(val) && val > 0) e.target.value = val.toFixed(2);
+    });
+
+    let groupCounter = 0;
+    let globalPartCounter = 0;
+    const activeGroups = new Map();
+
+    const checkEmptyState = () => {
+        if (activeGroups.size === 0) {
+            emptyState.classList.remove('hidden');
+            projectContainer.classList.add('hidden');
+        } else {
+            emptyState.classList.add('hidden');
+            projectContainer.classList.remove('hidden');
+        }
+    };
+
+    const addProjectGroup = () => {
+        groupCounter++;
+        const groupId = `group-${groupCounter}`;
+        const groupZIndex = 40 - (groupCounter % 30); 
+        
+        const groupHTML = document.createElement('div');
+        groupHTML.id = groupId;
+        groupHTML.className = `p-2.5 bg-gray-50 border border-gray-200 rounded-lg relative z-[${groupZIndex}] mb-3`;
+        groupHTML.innerHTML = `
+            <div class="flex justify-between items-center mb-2 border-b border-gray-200 pb-2">
+                <div class="flex-1 pr-2 relative z-20">
+                    ${SearchSelect.render(`proj-${groupId}`, 'Project', 'Select Project...')}
+                </div>
+                <button type="button" class="remove-group-btn text-gray-400 hover:text-red-500 p-1 active:scale-90 transition-transform" data-group-id="${groupId}">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="parts-container-${groupId}" class="space-y-2 pl-2 border-l-[2px] border-blue-200"></div>
+            <button type="button" class="add-part-btn text-blue-600 text-[10px] font-black uppercase tracking-widest mt-2 ml-3 flex items-center gap-1 hover:text-blue-800" data-group-id="${groupId}">
+                <i data-lucide="plus" class="w-3 h-3"></i> Add Part
+            </button>
+        `;
+
+        projectContainer.appendChild(groupHTML);
+        if (window.lucide) window.lucide.createIcons();
+
+        const projectSelect = SearchSelect.init(`proj-${groupId}`, {
+            isMulti: false, minSearchChars: 0, privacyMode: true,
+            fetchFunction: async () => {
+                const res = await new ServerTarget('Accounts').callLegacy('getActiveProjects', { api: true }); 
+                if (res && res.project_list) return res.project_list.map(p => ({ id: p.project_id, title: p.fi_project_id, subtitle: p.name, raw: p }));
+                return [];
+            }
+        });
+
+        activeGroups.set(groupId, { projectSelect, parts: new Map() });
+
+        const projectInput = document.getElementById(`input-proj-${groupId}`);
+        if (projectInput) {
+            projectInput.addEventListener('blur', () => {
+                setTimeout(() => {
+                    const groupData = activeGroups.get(groupId);
+                    if(groupData) for (const rowRefs of groupData.parts.values()) rowRefs.partSelect.reset();
+                }, 200); 
+            });
+        }
+
+        groupHTML.querySelector('.remove-group-btn').addEventListener('click', (e) => {
+            const targetId = e.currentTarget.getAttribute('data-group-id');
+            document.getElementById(targetId).remove();
+            activeGroups.delete(targetId);
+            checkEmptyState();
+        });
+
+        groupHTML.querySelector('.add-part-btn').addEventListener('click', (e) => {
+            addPartRow(e.currentTarget.getAttribute('data-group-id'));
+        });
+
+        addPartRow(groupId);
+        checkEmptyState();
+    };
+
+    const addPartRow = (groupId) => {
+        const groupData = activeGroups.get(groupId);
+        if(!groupData) return;
+
+        globalPartCounter++;
+        const rowId = `part-row-${globalPartCounter}`;
+        const partZIndex = 10 - (globalPartCounter % 10);
+        
+        const rowHTML = document.createElement('div');
+        rowHTML.id = rowId;
+        rowHTML.className = `flex gap-2 items-end relative z-[${partZIndex}]`;
+        rowHTML.innerHTML = `
+            <div class="flex-1 relative z-20">
+                ${SearchSelect.render(`part-${rowId}`, 'Part', 'Part...')}
+            </div>
+            <div class="w-[80px] relative z-10 shrink-0">
+                <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Cost</label>
+                <input type="number" id="cost-${rowId}" step="any" placeholder="0" class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors text-sm text-center">
+            </div>
+            <button type="button" class="remove-part-btn pb-2 px-1 text-gray-400 hover:text-red-500 active:scale-90 transition-transform" data-group-id="${groupId}" data-row-id="${rowId}">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        `;
+
+        document.getElementById(`parts-container-${groupId}`).appendChild(rowHTML);
+        if (window.lucide) window.lucide.createIcons();
+
+        const partSelect = SearchSelect.init(`part-${rowId}`, {
+            isMulti: true, minSearchChars: 0, privacyMode: false,
+            fetchFunction: async () => {
+                const selectedProj = groupData.projectSelect.getSelected();
+                if (selectedProj.length === 0) return [];
+                const res = await new ServerTarget('Accounts').callLegacy('getProjectMechPartNumbers', { project_id: selectedProj[0].id });
+                if (res && res.part_list) return res.part_list.map(p => ({ id: p.product_part_numbers_id, title: `(${p.part_number}) ${p.description}`, raw: p }));
+                return [];
+            }
+        });
+
+        const costInput = document.getElementById(`cost-${rowId}`);
+        costInput.addEventListener('blur', (e) => {
+            let val = parseFloat(e.target.value);
+            if (!isNaN(val) && val > 0) e.target.value = val.toFixed(2);
+        });
+
+        groupData.parts.set(rowId, { partSelect, costInput });
+
+        rowHTML.querySelector('.remove-part-btn').addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            const targetGroupId = btn.getAttribute('data-group-id');
+            const targetRowId = btn.getAttribute('data-row-id');
+            document.getElementById(targetRowId).remove();
+            const gData = activeGroups.get(targetGroupId);
+            if(gData) gData.parts.delete(targetRowId);
+        });
+    };
+
+    addProjectBtn.addEventListener('click', addProjectGroup);
+    addProjectGroup(); 
+
+    formPurchase.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const paidBy = paidBySelectPurchase.getSelected();
+        if (paidBy.length === 0) return Toast.show("Please select who paid the bill.", true);
+        const totalAmount = parseFloat(amountPurchaseInput.value);
+        if (isNaN(totalAmount) || totalAmount <= 0) return Toast.show("Please enter a valid total amount.", true);
+        if (activeGroups.size === 0) return Toast.show("Please add at least one Project.", true);
+
+        const filesState = uploaderPurchase.getFiles();
+        if (filesState.length === 0) return Toast.show("Please upload the bill image.", true);
+
+        const billDetails = [];
+        let runningTotal = 0;
+
+        for (const [groupId, groupData] of activeGroups.entries()) {
+            const proj = groupData.projectSelect.getSelected();
+            if (proj.length === 0) return Toast.show("Please select a valid Project for all groups.", true);
+            if (groupData.parts.size === 0) return Toast.show(`Please add at least one part to Project ${proj[0].title}.`, true);
+
+            for (const [rowId, rowRefs] of groupData.parts.entries()) {
+                const part = rowRefs.partSelect.getSelected();
+                const cost = parseFloat(rowRefs.costInput.value);
+                if (part.length === 0) return Toast.show(`Please select at least one Part Number under Project ${proj[0].title}.`, true);
+                if (isNaN(cost) || cost <= 0) return Toast.show(`Please enter a valid Cost under Project ${proj[0].title}.`, true);
+
+                runningTotal += cost;
+                billDetails.push({ project_id: proj[0].id, product_part_numbers_ids: part.map(p => p.id), cost: cost });
+            }
+        }
+
+        if (runningTotal > totalAmount) {
+            return Toast.show(`Split amount (â‚¹${runningTotal.toFixed(2)}) cannot be greater than the Bill Total (â‚¹${totalAmount.toFixed(2)}).`, true);
+        }
+
+        submitPurchaseBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Uploading Receipt...`;
+        if (window.lucide) window.lucide.createIcons();
+        submitPurchaseBtn.disabled = true;
+
+        try {
+            // Setup base name
+            let finalName = filesState[0].customName.trim() || 'bill_receipt';
+            const ext = '.' + filesState[0].file.name.split('.').pop();
+            if (!finalName.toLowerCase().endsWith(ext.toLowerCase())) finalName += ext;
+            filesState[0].customName = finalName;
+            
+            // 1. Upload the Image First
+            const uploadResult = await uploaderPurchase.startUpload();
+            if (!uploadResult) throw new Error("Failed to upload the bill image.");
+            
+            // 2. Extract the backend's generated filename
+            let actualSavedName = finalName; // Fallback
+            if (typeof uploadResult === 'object') {
+                actualSavedName = uploadResult.newFileName || finalName;
+                if (Array.isArray(uploadResult) && uploadResult.length > 0) {
+                    actualSavedName = uploadResult[0].newFileName || finalName;
+                }
+            }
+
+            // 3. Save to Database with the ACTUAL name
+            submitPurchaseBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Saving Bill...`;
+            if (window.lucide) window.lucide.createIcons();
+
+            const payload = { 
+                bill_image_name: actualSavedName, // <-- USING THE REAL NAME
+                bill_paid_by: paidBy[0].id, 
+                bill_paid_amount: totalAmount.toFixed(2), 
+                bill_details: billDetails 
+            };
+            
+            const result = await new ServerTarget('Accounts').callLegacy('postPurchaseBill', { bill_data: payload });
+            
+            if (result && result.status === 'success') {
+                formPurchase.reset();
+                uploaderPurchase.clear();
+                paidBySelectPurchase.setSelection(defaultUserSelect);
+                projectContainer.innerHTML = '';
+                activeGroups.clear();
+                addProjectGroup(); 
+                Modal.show('success-modal');
+            } else {
+                throw new Error(result?.msg || "Database submission failed.");
+            }
+        } catch (error) {
+            Toast.show(error.message || "An error occurred.", true);
+        } finally {
+            submitPurchaseBtn.innerHTML = `<i data-lucide="upload-cloud" class="w-4 h-4"></i> Submit Bill`;
+            if (window.lucide) window.lucide.createIcons();
+            submitPurchaseBtn.disabled = false;
+        }
+    });
+
+    // =========================================================================
+    // SECTION B: STOCK BILL LOGIC (New)
+    // =========================================================================
+    const formStock = document.getElementById('stock-bill-form');
+    const submitStockBtn = document.getElementById('submit-stock-btn');
+    const amountStockInput = document.getElementById('stock-total-amount');
+    const stockContainer = document.getElementById('stock-rows-container');
+    const emptyStockState = document.getElementById('stock-empty-state');
+    const addStockBtn = document.getElementById('add-stock-row-btn');
+
+    const uploaderStock = DynamicUploader.init('stock-uploader', {
+        maxFiles: 1, accept: 'image/*', encryption: false, compressImages: true, uploadFolder: 'StockBillPhoto/' 
+    });
+
+    const paidBySelectStock = SearchSelect.init('stock-paid-by', {
+        isMulti: false, minSearchChars: 0, privacyMode: false,
+        defaultSelection: defaultUserSelect,
+        fetchFunction: async () => {
+            const list = await new ServerTarget('Employees').call('getEmployeeList') || []; 
+            return list.map(e => ({ id: e.employees_id.toString(), title: e.name, subtitle: e.employees_id.toString() === currentEmpId ? "(You)" : "" }));
+        }
+    });
+
+    amountStockInput.addEventListener('blur', (e) => {
+        let val = parseFloat(e.target.value);
+        if (!isNaN(val) && val > 0) e.target.value = val.toFixed(2);
+    });
+
+    let stockRowCounter = 0;
+    const activeStockRows = new Map();
+
+    const checkStockEmptyState = () => {
+        if (activeStockRows.size === 0) {
+            emptyStockState.classList.remove('hidden');
+            stockContainer.classList.add('hidden');
+        } else {
+            emptyStockState.classList.add('hidden');
+            stockContainer.classList.remove('hidden');
+        }
+    };
+
+    const addStockRow = () => {
+        stockRowCounter++;
+        const rowId = `stock-row-${stockRowCounter}`;
+        const zIndex = 40 - (stockRowCounter % 30);
+        
+        const rowEl = document.createElement('div');
+        rowEl.id = rowId;
+        rowEl.className = `p-3 bg-gray-50 border border-gray-200 rounded-xl relative z-[${zIndex}] mb-3 shadow-sm`;
+        
+        // Stacked layout: Quantity on top, Price on bottom
+        rowEl.innerHTML = `
+            <div class="flex justify-between items-start mb-3 border-b border-gray-200 pb-3">
+                <div class="flex-1 pr-2 relative z-20">
+                    ${SearchSelect.render(`comp-${rowId}`, 'Component', 'Select Component...')}
+                </div>
+                <button type="button" class="remove-stock-btn text-gray-400 hover:text-red-500 p-1 active:scale-90 transition-transform mt-5 bg-white border border-gray-200 rounded shadow-sm" data-row-id="${rowId}">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3 relative z-10">
+                <!-- Quantity Split Input -->
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 mb-1 uppercase tracking-wider">Total Quantity</label>
+                    <div class="flex items-center bg-gray-100 border border-gray-200 rounded-lg overflow-hidden h-[42px] shadow-inner focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all">
+                        <div id="exist-qty-${rowId}" class="w-1/2 bg-gray-200/60 px-3 text-xs font-bold text-gray-500 text-left border-r border-gray-200 truncate flex items-center h-full" title="Existing Quantity">Existing: --</div>
+                        <input type="number" id="qty-${rowId}" step="any" placeholder="New Total Qty" class="w-1/2 bg-white px-3 outline-none font-bold text-gray-800 text-sm h-full">
+                    </div>
+                </div>
+
+                <!-- Unit Price Split Input -->
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 mb-1 uppercase tracking-wider">Unit Price (â‚¹)</label>
+                    <div class="flex items-center bg-gray-100 border border-gray-200 rounded-lg overflow-hidden h-[42px] shadow-inner focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all">
+                        <div id="exist-price-${rowId}" class="w-1/2 bg-gray-200/60 px-3 text-xs font-bold text-gray-500 text-left border-r border-gray-200 truncate flex items-center h-full" title="Existing Price">Existing: â‚¹--</div>
+                        <input type="number" id="price-${rowId}" step="any" placeholder="New Price â‚¹" class="w-1/2 bg-white px-3 outline-none font-bold text-gray-800 text-sm h-full">
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        stockContainer.appendChild(rowEl);
+        if (window.lucide) window.lucide.createIcons();
+        
+        const compSelect = SearchSelect.init(`comp-${rowId}`, {
+            isMulti: false, minSearchChars: 0, privacyMode: false,
+            fetchFunction: async () => {
+                const res = await new ServerTarget('Accounts').call('getStock');
+                return res ? res.map(s => ({
+                    id: s.stock_id,
+                    title: `${s.stock_part_no}: ${s.component_description}`,
+                    raw: s 
+                })) : [];
+            },
+            onChange: (selected) => {
+                const extPrice = document.getElementById(`exist-price-${rowId}`);
+                const extQty = document.getElementById(`exist-qty-${rowId}`);
+                
+                if (selected.length > 0 && selected[0].raw) {
+                    const currentPrice = selected[0].raw.current_price;
+                    const currentQty = selected[0].raw.current_quantity;
+                    
+                    extPrice.innerText = currentPrice !== undefined && currentPrice !== null ? `Existing: â‚¹${currentPrice}` : 'Existing: â‚¹0.00';
+                    extQty.innerText = currentQty !== undefined && currentQty !== null ? `Existing: ${currentQty}` : 'Existing: 0';
+                } else {
+                    extPrice.innerText = 'Existing: â‚¹--';
+                    extQty.innerText = 'Existing: --';
+                }
+            }
+        });
+        
+        const priceInput = document.getElementById(`price-${rowId}`);
+        const qtyInput = document.getElementById(`qty-${rowId}`);
+
+        priceInput.addEventListener('blur', (e) => {
+            let val = parseFloat(e.target.value);
+            if (!isNaN(val) && val >= 0) e.target.value = val.toFixed(2);
+        });
+
+        activeStockRows.set(rowId, { compSelect, priceInput, qtyInput });
+        
+        rowEl.querySelector('.remove-stock-btn').addEventListener('click', () => {
+            document.getElementById(rowId).remove();
+            activeStockRows.delete(rowId);
+            checkStockEmptyState();
+        });
+        
+        checkStockEmptyState();
+    };
+
+    addStockBtn.addEventListener('click', addStockRow);
+    addStockRow(); 
+
+    formStock.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const paidBy = paidBySelectStock.getSelected();
+        if (paidBy.length === 0) return Toast.show("Please select who paid the stock bill.", true);
+        
+        const totalAmount = parseFloat(amountStockInput.value);
+        if (isNaN(totalAmount) || totalAmount <= 0) return Toast.show("Please enter a valid total amount.", true);
+        
+        if (activeStockRows.size === 0) return Toast.show("Please add at least one component.", true);
+        
+        const filesState = uploaderStock.getFiles();
+        if (filesState.length === 0) return Toast.show("Please upload the stock bill image.", true);
+        
+       const stockUpdates = [];
+        
+        for (const [rowId, refs] of activeStockRows.entries()) {
+            const comp = refs.compSelect.getSelected();
+            const price = parseFloat(refs.priceInput.value);
+            const qty = parseFloat(refs.qtyInput.value);
+            
+            if (comp.length === 0) return Toast.show("Please select a component in all rows.", true);
+            if (isNaN(price) || price < 0) return Toast.show("Invalid Unit Price in one of the rows.", true);
+            if (isNaN(qty) || qty < 0) return Toast.show("Invalid Quantity in one of the rows.", true);
+            
+            // Fixed the payload to match the database schemas
+            stockUpdates.push({
+                stock_quantity: {
+                    stock_id: comp[0].id,
+                    quantity: qty
+                },
+                stock_bill: {
+                    bill_image_name: 'PENDING_UPLOAD', // Will be replaced below
+                    bill_paid_by: paidBy[0].id,
+                    bill_paid_amount: totalAmount
+                },
+                stock_price: {
+                    stock_id: comp[0].id,
+                    unit_price: price // FIXED: Changed from 'price' to 'unit_price'
+                }
+            });
+        }
+        
+        submitStockBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Uploading Receipt...`;
+        submitStockBtn.disabled = true;
+        if (window.lucide) window.lucide.createIcons();
+        
+        try {
+            // Setup base name
+            let finalName = filesState[0].customName.trim() || 'stock_bill';
+            const ext = '.' + filesState[0].file.name.split('.').pop();
+            if (!finalName.toLowerCase().endsWith(ext.toLowerCase())) finalName += ext;
+            filesState[0].customName = finalName;
+            
+            // 1. Upload the Image First
+            const uploadResult = await uploaderStock.startUpload();
+            if (!uploadResult) throw new Error("Failed to upload the stock bill image.");
+            
+            // 2. Extract the backend's generated filename
+            let actualSavedName = finalName; // Fallback
+            if (typeof uploadResult === 'object') {
+                actualSavedName = uploadResult.newFileName || finalName;
+                if (Array.isArray(uploadResult) && uploadResult.length > 0) {
+                    actualSavedName = uploadResult[0].newFileName || finalName;
+                }
+            }
+
+            // 3. Map the resolved filename into the database payloads
+            submitStockBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Updating Stock...`;
+            if (window.lucide) window.lucide.createIcons();
+
+            stockUpdates.forEach(su => su.stock_bill.bill_image_name = actualSavedName); // <-- USING THE REAL NAME
+            
+            // 4. Save to Database
+            const result = await new ServerTarget('Accounts').call('postUpdateQuantity', { stock_updates: stockUpdates });
+            
+            if (result && result.status === 'success') {
+                formStock.reset();
+                uploaderStock.clear();
+                paidBySelectStock.setSelection(defaultUserSelect);
+                stockContainer.innerHTML = '';
+                activeStockRows.clear();
+                addStockRow();
+                Modal.show('success-modal');
+            } else {
+                throw new Error(result?.msg || "Database submission failed.");
+            }
+        } catch (error) {
+            Toast.show(error.message || "An error occurred during stock submission.", true);
+        } finally {
+            submitStockBtn.innerHTML = `<i data-lucide="upload-cloud" class="w-4 h-4"></i> Update Stock`;
+            submitStockBtn.disabled = false;
+            if (window.lucide) window.lucide.createIcons();
+        }        
+    });
+
+  }
+};
+
+============================================================
 FILE: .\modules\attendance\attendance.view.js
 ============================================================
 
@@ -2840,7 +3578,7 @@ import { SearchSelect } from '../../components/search-select.js';
 import { DynamicUploader } from '../../components/dynamic-uploader.js';
 import { Modal } from '../../components/modal.js';
 import { CloudFileManager } from '../../components/cloud-file-manager.js';
-import { FuzzySearch } from '../../components/fuzzy-search.js'; // NEW
+import { FuzzySearch } from '../../components/fuzzy-search.js'; 
 
 const DraftDB = {
     db: null,
@@ -3018,7 +3756,7 @@ export default {
 
     await DraftDB.init();
     let currentDraftId = null;
-    let historySearchController = null; // NEW: Search Component Controller
+    let historySearchController = null; 
 
     const beforeTextInput = document.getElementById('dsi-before-text');
     const solutionTextInput = document.getElementById('dsi-solution-text');
@@ -3033,7 +3771,7 @@ export default {
     const currentEmpName = localStorage.getItem('emp_name') || 'Team Member';
 
     const partSelect = SearchSelect.init('dsi-participants', {
-        isMulti: true,
+        isMulti: false,
         minSearchChars: 0,
         defaultSelection: [{ id: currentEmpId, title: currentEmpName }],
         fetchFunction: async () => {
@@ -3264,7 +4002,6 @@ export default {
         const API = new ServerTarget('Index');
         const rawData = await API.call('getDSIHistory') || [];
         
-        // 1. Safely Parse JSON details for every row ONCE
         rawData.forEach(item => {
             if (item.details && typeof item.details === 'string') {
                 try { item.details = JSON.parse(item.details); } catch (e) { item.details = {}; }
@@ -3275,14 +4012,12 @@ export default {
 
         document.getElementById('history-loading').classList.add('hidden');
 
-        // 2. Initialize or Update FuzzySearch Component
         if (historySearchController) {
             historySearchController.updateData(rawData);
         } else {
             historySearchController = FuzzySearch.init({
                 inputId: 'history-search',
                 data: rawData,
-                // NEW: Search across all detailed text nodes
                 keys: [
                     'details.title', 'details.solution', 'details.before_text', 
                     'details.after_text', 'createdate', 'details.category'
@@ -3297,12 +4032,10 @@ export default {
                     } else {
                         emptyEl.classList.add('hidden');
                         listEl.classList.remove('hidden');
-                        // Render using CloudFileManager for full offline/online capability
                         CloudFileManager.renderList('history-list', filtered, { encryption: false });
                     }
                 }
             });
-            // Trigger initial render
             historySearchController.updateData(rawData);
         }
     };
@@ -3333,19 +4066,21 @@ export default {
         const pw = doc.internal.pageSize.getWidth();
         const ph = doc.internal.pageSize.getHeight();
         
+        // --- Document Header ---
         doc.setFillColor(37, 99, 235);
-        doc.rect(0, 0, pw, 110, 'F');
-        doc.setFontSize(14); doc.setTextColor(255, 255, 255);
+        doc.rect(0, 0, pw, 130, 'F'); 
+        
+        doc.setFontSize(16); doc.setTextColor(255, 255, 255);
         doc.text("Daily Small Improvement (DSI)", 30, 40);
         
-        doc.setFontSize(22); 
+        doc.setFontSize(24); 
         const splitTitle = doc.splitTextToSize(reportTitle, pw - 60);
-        doc.text(splitTitle, 30, 65);
+        doc.text(splitTitle, 30, 70);
         
-        doc.setFontSize(11); doc.setTextColor(200, 220, 255);
-        doc.text(`Generated on: ${timestamp}`, 30, 75 + (splitTitle.length * 14));
+        doc.setFontSize(12); doc.setTextColor(200, 220, 255);
+        doc.text(`Generated on: ${timestamp}`, 30, 80 + (splitTitle.length * 16));
         
-        let currentY = 130;
+        let currentY = 150;
 
         const checkPageBreak = (addedHeight) => {
             if (currentY + addedHeight > ph - 40) {
@@ -3354,67 +4089,111 @@ export default {
             }
         };
         
-        doc.setFontSize(12); doc.setTextColor(50, 50, 50);
-        const partStr = `Category: ${categoryTxt || 'N/A'}   |   DSI By: ${participants.map(p=>p.title).join(', ')}`;
+        // --- Meta Details ---
+        doc.setFontSize(14); doc.setTextColor(50, 50, 50);
+        const partStr = `Category: ${categoryTxt || 'N/A'}\nDSI By: ${participants.map(p=>p.title).join(', ')}`;
         const splitParts = doc.splitTextToSize(partStr, pw - 60);
-        checkPageBreak(splitParts.length * 14);
-        doc.text(splitParts, 30, currentY); currentY += (splitParts.length * 14) + 15;
+        checkPageBreak(splitParts.length * 16);
+        doc.text(splitParts, 30, currentY); 
+        currentY += (splitParts.length * 16) + 30; 
         
-        const renderTextSection = (header, text) => {
-            if (!text) return;
-            checkPageBreak(30);
-            doc.setFontSize(14); doc.setTextColor(37, 99, 235);
-            doc.text(header, 30, currentY); currentY += 15;
-            
-            doc.setFontSize(12); doc.setTextColor(80, 80, 80);
-            const split = doc.splitTextToSize(text, pw - 60);
-            checkPageBreak(split.length * 14);
-            doc.text(split, 30, currentY); currentY += (split.length * 14) + 20;
+        // --- Universal Section Renderer ---
+        const renderSection = async (headerTitle, textContent, filesArray) => {
+            // 1. Draw Section Header
+            checkPageBreak(40);
+            doc.setFontSize(18); doc.setTextColor(37, 99, 235); 
+            doc.text(headerTitle, 30, currentY); 
+            currentY += 20;
+
+            // 2. Draw Section Text
+            if (textContent) {
+                doc.setFontSize(14); doc.setTextColor(60, 60, 60); 
+                const splitText = doc.splitTextToSize(textContent, pw - 60);
+                checkPageBreak(splitText.length * 16);
+                doc.text(splitText, 30, currentY); 
+                currentY += (splitText.length * 16) + 20;
+            }
+
+            // 3. Draw Associated Images (Smart 1 or 2 Column Layout)
+            if (filesArray && filesArray.length > 0) {
+                const margin = 30;
+                const gap = 20;
+                const isMulti = filesArray.length >= 2;
+                
+                // If multiple images, split the width into 2 columns. Otherwise, use full width.
+                const maxImgW = isMulti ? (pw - (margin * 2) - gap) / 2 : (pw - (margin * 2));
+                const maxImgH = 160; 
+                
+                // Loop through images in chunks of 2 (or 1 if isMulti is false)
+                for (let i = 0; i < filesArray.length; i += (isMulti ? 2 : 1)) {
+                    const rowItems = filesArray.slice(i, i + (isMulti ? 2 : 1));
+                    const rowData = [];
+                    let maxRowHeight = 0;
+                    
+                    // Pre-calculate heights to ensure the whole row fits on the page
+                    for (let j = 0; j < rowItems.length; j++) {
+                        const imgData = await loadImageData(rowItems[j].file);
+                        
+                        doc.setFontSize(11);
+                        let noteSplit = [];
+                        let textHeight = 0;
+                        if (rowItems[j].description) {
+                            noteSplit = doc.splitTextToSize(`Note: ${rowItems[j].description}`, maxImgW);
+                            textHeight = noteSplit.length * 14;
+                        }
+                        
+                        const ratio = Math.min(maxImgW / imgData.width, maxImgH / imgData.height);
+                        const finalW = imgData.width * ratio;
+                        const finalH = imgData.height * ratio;
+                        
+                        const blockHeight = finalH + (textHeight > 0 ? textHeight + 15 : 0);
+                        if (blockHeight > maxRowHeight) maxRowHeight = blockHeight;
+                        
+                        rowData.push({ imgData, noteSplit, textHeight, finalW, finalH });
+                    }
+                    
+                    checkPageBreak(maxRowHeight + 25);
+                    
+                    // Draw the row
+                    for (let j = 0; j < rowItems.length; j++) {
+                        const data = rowData[j];
+                        
+                        let colStartX;
+                        let imgX;
+                        if (isMulti) {
+                            colStartX = margin + (j * (maxImgW + gap));
+                            imgX = colStartX + ((maxImgW - data.finalW) / 2); // Center within its column
+                        } else {
+                            colStartX = margin;
+                            imgX = (pw - data.finalW) / 2; // Center across the whole page
+                        }
+                        
+                        doc.addImage(data.imgData.base64, 'JPEG', imgX, currentY, data.finalW, data.finalH);
+                        
+                        if (data.textHeight > 0) {
+                            doc.setTextColor(100, 100, 100);
+                            doc.setFontSize(11);
+                            doc.text(data.noteSplit, colStartX, currentY + data.finalH + 15);
+                        }
+                    }
+                    
+                    currentY += maxRowHeight + 25;
+                }
+            }
         };
 
-        renderTextSection("1. Before Condition", beforeTxt);
-        renderTextSection("2. Solution Executed", solTxt);
-        renderTextSection("3. After Condition", afterTxt);
-
-        const drawImagePage = async (f, sectionTitle) => {
-            doc.addPage('a4', 'portrait');
-            doc.setFontSize(16); doc.setTextColor(37, 99, 235);
-            doc.text(`Condition: ${sectionTitle}`, 30, 40);
-            
-            doc.setFontSize(12); doc.setTextColor(100, 100, 100);
-            const nameNoExt = f.customName.replace(/\.[^/.]+$/, ""); 
-            const splitName = doc.splitTextToSize(`${nameNoExt}`, pw - 60);
-            doc.text(splitName, 30, 60);
-            
-            let startY = 60 + (splitName.length * 14) + 10;
-            let textHeight = 0;
-            let noteSplit = [];
-            
-            if (f.description) {
-                doc.setFontSize(12);
-                noteSplit = doc.splitTextToSize(`Note: ${f.description}`, pw - 60);
-                textHeight = (noteSplit.length * 14) + 20; 
-            }
-            
-            const imgData = await loadImageData(f.file);
-            const maxH = ph - startY - textHeight - 20; 
-            const ratio = Math.min((pw - 60) / imgData.width, maxH / imgData.height);
-            const finalW = imgData.width * ratio;
-            const finalH = imgData.height * ratio;
-            
-            doc.addImage(imgData.base64, 'JPEG', (pw - finalW)/2, startY, finalW, finalH);
-            
-            if (f.description) {
-                doc.setTextColor(50, 50, 50);
-                doc.text(noteSplit, 30, startY + finalH + 20);
-            }
-        };
-
+        // --- Render the Flow Sequentially ---
+        
+        // 1. Before Block
         const bFiles = beforeUploader.getFiles();
-        for (let i=0; i<bFiles.length; i++) await drawImagePage(bFiles[i], "BEFORE");
-        
+        await renderSection("1. Before Condition", beforeTxt, bFiles);
+
+        // 2. Solution Block
+        await renderSection("2. Solution Executed", solTxt, []);
+
+        // 3. After Block
         const aFiles = afterUploader.getFiles();
-        for (let i=0; i<aFiles.length; i++) await drawImagePage(aFiles[i], "AFTER");
+        await renderSection("3. After Condition", afterTxt, aFiles);
 
         return doc.output('blob');
     };
@@ -3649,6 +4428,7 @@ export default {
         localStorage.setItem('emp_name', data.name || username);
         localStorage.setItem('emp_id', data.employees_id || '');
         localStorage.setItem('emp_photo', data.ProfilePhoto || ''); 
+        localStorage.setItem('access_ids', JSON.stringify(data.access_ids || []));
 
         if (window.AppChannel) {
             window.AppChannel.postMessage(JSON.stringify({
@@ -4907,13 +5687,22 @@ export default {
                   ${SearchSelect.render('expense-paid-by', 'Paid By (Team Member)', 'Select a trip first...')}
               </div>
 
-              <div class="grid grid-cols-2 gap-3 relative z-10">
+              <!-- Paid To (NEW: Only visible for "Given Advance") -->
+              <div id="advance-paid-to-container" class="relative z-15 hidden border-t border-gray-100 pt-4 mt-2">
+                  <div class="flex items-center gap-2 mb-2">
+                      <i data-lucide="hand-coins" class="w-4 h-4 text-purple-600"></i>
+                      <span class="text-[10px] font-black text-purple-900 uppercase tracking-widest">Advance Details</span>
+                  </div>
+                  ${SearchSelect.render('expense-paid-to', 'Advance Given To', 'Select receiver...')}
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 relative z-10 pt-2">
                   <div>
                       <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Amount (â‚¹)</label>
                       <input type="number" id="expense-amount" step="any" placeholder="0.00" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors">
                   </div>
                   <div>
-                      <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Paid Date</label>
+                      <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Date</label>
                       <input type="date" id="expense-date" value="${today}" max="${today}" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-3.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors">
                   </div>
               </div>
@@ -4956,6 +5745,7 @@ export default {
   
   async init(router) {
     document.getElementById('hamburger-btn').addEventListener('click', () => window.openMenu());
+    if (window.lucide) window.lucide.createIcons();
 
     const form = document.getElementById('expense-form');
     const amountInput = document.getElementById('expense-amount');
@@ -4963,6 +5753,7 @@ export default {
     const noteInput = document.getElementById('expense-note');
     const noteAsterisk = document.getElementById('note-required-asterisk');
     const submitBtn = document.getElementById('submit-btn');
+    const advancePaidToContainer = document.getElementById('advance-paid-to-container');
     
     // Success Modal UI
     const successModal = document.getElementById('success-modal');
@@ -4971,6 +5762,14 @@ export default {
 
     let allEmployees = [];
     const currentEmpId = localStorage.getItem('emp_id');
+    const currentEmpName = localStorage.getItem('emp_name') || 'Team Member';
+    // Fetch and check access IDs securely from local storage
+    const accessIdsStr = localStorage.getItem('access_ids') || '[]';
+    let userAccessIds = [];
+    try { userAccessIds = JSON.parse(accessIdsStr); } catch(e) {}
+    
+    // Check if the user has access_id 1 (can be stored as string or integer)
+    const hasAdminAccess = userAccessIds.includes("1") || userAccessIds.includes('55');
 
     const uploader = DynamicUploader.init('expense-uploader', {
         maxFiles: 1, 
@@ -5031,21 +5830,93 @@ export default {
         }
     });
 
+    const paidToSelect = SearchSelect.init('expense-paid-to', {
+        isMulti: false,
+        minSearchChars: 0,
+        fetchFunction: async () => {
+            const selectedTrip = tripSelect.getSelected();
+            if (selectedTrip.length === 0) return [];
+            
+            const trip = selectedTrip[0].raw;
+            const empIdsInTrip = trip.employees_ids ? trip.employees_ids.split(',').map(id => id.trim()) : [];
+            
+            return allEmployees
+                .filter(emp => empIdsInTrip.includes(emp.employees_id.toString()))
+                .map(emp => ({ 
+                    id: emp.employees_id.toString(), 
+                    title: emp.name
+                }));
+        }
+    });
+
     const typeSelect = SearchSelect.init('expense-type', {
         isMulti: false,
         minSearchChars: 0,
-        fetchFunction: async () => [
-            { id: 'Accommodation', title: 'Accommodation' },
-            { id: 'Travel', title: 'Travel' },
-            { id: 'Food', title: 'Food' },
-            { id: 'Miscellaneous', title: 'Miscellaneous' }
-        ]
+        fetchFunction: async () => {
+            const defaultTypes = [
+                { id: 'Accommodation', title: 'Accommodation' },
+                { id: 'Travel', title: 'Travel' },
+                { id: 'Food', title: 'Food' },
+                { id: 'Miscellaneous', title: 'Miscellaneous' }
+            ];
+            
+            // Only inject the 'Given Advance' option if the user has access_id 1
+            if (hasAdminAccess) {
+                defaultTypes.push({ id: 'Given Advance', title: 'Given Advance' });
+            }
+            
+            return defaultTypes;
+        },
+        onChange: (selected) => {
+            const paidByContainer = document.getElementById('container-expense-paid-by');
+
+            if (selected.length > 0 && selected[0].id === 'Given Advance') {
+                advancePaidToContainer.classList.remove('hidden');
+                noteAsterisk.classList.remove('hidden'); 
+                
+                // 1. Force 'Paid By' to the logged-in user
+                paidBySelect.setSelection([{ 
+                    id: currentEmpId, 
+                    title: currentEmpName, 
+                    subtitle: '(You)' 
+                }]);
+                
+                // 2. Lock the dropdown visually and functionally
+                paidByContainer.classList.add('pointer-events-none', 'opacity-60');
+            } else {
+                advancePaidToContainer.classList.add('hidden');
+                paidToSelect.clear();
+                
+                // 1. Unlock the 'Paid By' dropdown
+                paidByContainer.classList.remove('pointer-events-none', 'opacity-60');
+                paidBySelect.clear();
+                
+                // Toggle Note Asterisk for Miscellaneous
+                if (selected.length > 0 && selected[0].id === 'Miscellaneous') {
+                    noteAsterisk.classList.remove('hidden');
+                } else {
+                    noteAsterisk.classList.add('hidden');
+                }
+            }
+        }
     });
 
     const paidBySelect = SearchSelect.init('expense-paid-by', {
         isMulti: false,
         minSearchChars: 0,
         fetchFunction: async () => {
+            const selectedType = typeSelect.getSelected();
+            
+            // If it is an Advance, bypass the trip check and strictly return the logged-in user
+            if (selectedType.length > 0 && selectedType[0].id === 'Given Advance') {
+                return [{ 
+                    id: currentEmpId, 
+                    title: currentEmpName,
+                    subtitle: '(You)'
+                }];
+            }
+
+            // Normal logic: Filter by trip employees
             const selectedTrip = tripSelect.getSelected();
             if (selectedTrip.length === 0) return [];
             
@@ -5062,24 +5933,18 @@ export default {
         }
     });
 
-    // Automatically Clear "Paid By" if the Trip changes or is cleared
-    document.getElementById('input-trip-select').addEventListener('input', () => paidBySelect.clear());
-    document.getElementById('clear-trip-select')?.addEventListener('click', () => paidBySelect.clear());
-
-    // Toggle Mandatory Note Asterisk based on Type Selection
-    document.getElementById('input-expense-type').addEventListener('blur', () => {
-        setTimeout(() => {
-            const selectedType = typeSelect.getSelected();
-            if (selectedType.length > 0 && selectedType[0].id === 'Miscellaneous') {
-                noteAsterisk.classList.remove('hidden');
-            } else {
-                noteAsterisk.classList.add('hidden');
-            }
-        }, 200);
+    // Automatically Clear user selections if the Trip changes
+    document.getElementById('input-trip-select').addEventListener('input', () => {
+        paidBySelect.clear();
+        paidToSelect.clear();
+    });
+    document.getElementById('clear-trip-select')?.addEventListener('click', () => {
+        paidBySelect.clear();
+        paidToSelect.clear();
     });
 
     // ==========================================
-    // 4. AUTO-ROUND AMOUNT (Blur Event)
+    // 4. AUTO-ROUND AMOUNT
     // ==========================================
     amountInput.addEventListener('blur', (e) => {
         let val = parseFloat(e.target.value);
@@ -5089,7 +5954,7 @@ export default {
     });
 
     // ==========================================
-    // 5. FORM SUBMISSION (2-Step Process)
+    // 5. FORM SUBMISSION
     // ==========================================
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -5099,7 +5964,19 @@ export default {
         const selectedType = typeSelect.getSelected();
         const selectedPaidBy = paidBySelect.getSelected();
         
-        // Use uploader.getFiles() to check if file exists
+        if (selectedTrip.length === 0) return Toast.show("Please select a trip.", true);
+        if (selectedType.length === 0) return Toast.show("Please select an expense type.", true);
+        if (selectedPaidBy.length === 0) return Toast.show("Please select who paid.", true);
+        
+        let advanceGivenToId = null;
+        
+        // Specific validation for 'Given Advance'
+        if (selectedType[0].id === 'Given Advance') {
+            const selectedPaidTo = paidToSelect.getSelected();
+            if (selectedPaidTo.length === 0) return Toast.show("Please select who received the advance.", true);
+            advanceGivenToId = selectedPaidTo[0].id;
+        }
+
         if (uploader.getFiles().length === 0) return Toast.show("Please attach a receipt image.", true);
         
         submitBtn.innerText = "Submitting...";
@@ -5108,17 +5985,14 @@ export default {
         try {
             const fi_expense_id = generateExpenseId(); 
             
-            // Rename the file dynamically in the state before uploading
             const filesState = uploader.getFiles();
             const ext = '.' + filesState[0].file.name.split('.').pop();
             filesState[0].customName = `receipt_${fi_expense_id}${ext}`;
 
-            // Component handles the file upload to Index.php
             const uploadSuccess = await uploader.startUpload();
 
             if (!uploadSuccess) throw new Error("Failed to upload the receipt image securely.");
 
-            // Step 2: Save the database record via Accounts API
             const AccountsAPI = new ServerTarget('Accounts');
             const expensePayload = {
                 fi_trip_expense_id: fi_expense_id,
@@ -5131,6 +6005,11 @@ export default {
                 created_by: currentEmpId,
                 image_name: filesState[0].customName 
             };
+            
+            // Inject the extra parameter if Advance was selected
+            if (advanceGivenToId) {
+                expensePayload.advance_given_to = advanceGivenToId;
+            }
 
             const dbResult = await AccountsAPI.call('submitTripExpense', expensePayload);
 
@@ -5139,6 +6018,8 @@ export default {
                 tripSelect.clear();
                 typeSelect.clear();
                 paidBySelect.clear();
+                paidToSelect.clear();
+                advancePaidToContainer.classList.add('hidden');
                 uploader.clear();
                 
                 successCodeDisplay.innerText = fi_expense_id;
@@ -5153,7 +6034,6 @@ export default {
         }
     });
 
-    // Close Success Modal
     closeSuccessBtn.addEventListener('click', () => {
         successModal.classList.add('hidden');
         successModal.classList.remove('flex');

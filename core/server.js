@@ -1,7 +1,8 @@
 // core/server.js
 import { API } from './api.js';
+import { CONFIG } from './config.js';
 
-const SERVER_URL = '/FIProjScripts/Dev/scripts/URLServerConnect.php';
+const SERVER_URL = CONFIG.SERVER_URL;
 
 // core/server.js (Update these two classes)
 
