@@ -48,7 +48,8 @@ export default {
 
         <!-- Footer -->
         <p class="text-center text-sm text-gray-400 mt-8">
-          Contact the IT Team if you need account access.
+          Contact the IT Team if you need account access.<br>
+          <span id="app-version-display" class="text-xs font-bold opacity-50 mt-2 block"></span>
         </p>
       </div>
     `;
@@ -64,6 +65,18 @@ export default {
     if (savedUsername) {
       usernameInput.value = savedUsername;
       setTimeout(() => passwordInput.focus(), 100); 
+    }
+
+    const versionDisplay = document.getElementById('app-version-display');
+
+    window.receiveAppVersion = (version) => {
+        console.log(version);
+        if (versionDisplay) versionDisplay.innerText = `v${version}`;
+    };
+    if (window.AppChannel) {
+        window.AppChannel.postMessage(JSON.stringify({ action: 'get_app_version' }));
+    } else {
+        if (versionDisplay) versionDisplay.innerText = 'vWeb.Beta';
     }
 
     const getDeviceId = () => new Promise((resolve) => {

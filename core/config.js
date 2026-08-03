@@ -16,7 +16,7 @@ export const CONFIG = {
 
   // URL configurations
   URLS: {
-    local: 'http://192.168.1.104:5501',
+    local: 'http://192.168.1.107:5501',
     dev: 'https://ferrites-india.com',
     live: 'https://ferrites-india.com'
   },
