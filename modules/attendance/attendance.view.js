@@ -94,7 +94,7 @@ export default {
         const IndexAPI = new ServerTarget('Index');
         const state = await IndexAPI.call('getTripAttendanceState');
         
-        // Gatekeeper: Reject if no active trip
+        // Reject if no active trip
         if (!state || !state.has_trip) {
             document.getElementById('no-trip-state').classList.remove('hidden');
             document.getElementById('attendance-content').classList.add('hidden');
@@ -112,7 +112,6 @@ export default {
         if (clockInterval) clearInterval(clockInterval);
 
         if (outTimeValid) {
-            // STOP CLOCK & SHOW COMPLETED HOURS
             document.getElementById('live-time').innerText = "--:--";
             document.getElementById('live-date').innerText = "Shift Ended";
             
@@ -127,7 +126,6 @@ export default {
             hoursText.innerText = `${hrs}h ${mins}m`;
             
         } else {
-            // SHOW RUNNING CLOCK
             document.getElementById('action-buttons').classList.remove('hidden');
             document.getElementById('completed-state').classList.add('hidden');
 
@@ -219,11 +217,10 @@ export default {
             const now = new Date();
             const fmt = formatLegacyDate(now);
 
-            // Using the exact payload structure your old postPunchData expects
             const payloadArray = [{
                 Card_Number: empId,
                 Att_month: { date: fmt.dateStr },
-                Tot_Min: 0, // Handled automatically by your existing PHP
+                Tot_Min: 0,
                 In_Time: { date: type === 'in' ? fmt.timeStr : fmt.zeroStr },
                 Out_Time: { date: type === 'out' ? fmt.timeStr : fmt.zeroStr },
                 latitude: coords.lat,

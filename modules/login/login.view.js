@@ -70,7 +70,6 @@ export default {
     const versionDisplay = document.getElementById('app-version-display');
 
     window.receiveAppVersion = (version) => {
-        console.log(version);
         if (versionDisplay) versionDisplay.innerText = `v${version}`;
     };
     if (window.AppChannel) {
@@ -85,7 +84,7 @@ export default {
         if (window.AppChannel) {
             window.AppChannel.postMessage(JSON.stringify({ action: 'get_device_id' }));
         } else {
-            resolve('desktop-browser-dev'); // Fallback so you can still test on your PC
+            resolve('desktop-browser-dev');
         }
     });
 

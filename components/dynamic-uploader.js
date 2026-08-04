@@ -2,7 +2,6 @@
 import { ServerTarget } from '../core/server.js';
 import { Toast } from './toast.js';
 
-// --- NEW: Lightweight Fullscreen Image Previewer ---
 const showLightbox = (url, name) => {
     let lightbox = document.getElementById('fi-lightbox');
     if (!lightbox) {
@@ -105,7 +104,6 @@ export const DynamicUploader = {
         input.multiple = maxFiles > 1;
         subtext.innerText = maxFiles === 1 ? "Maximum 1 file allowed" : (accept.includes('image') ? "Images only" : "Photos, PDFs, Excel, etc.");
 
-        // Utility: Auto-rename generic mobile file names
         const getCleanFilename = (originalName) => {
             const lower = originalName.toLowerCase();
             if (/^(image|img|screenshot|capture|photo)\b/i.test(lower) || /^\d+\./.test(lower) || lower.length <= 12) {

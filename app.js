@@ -48,13 +48,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.menu-group-trigger').forEach(trigger => {
       trigger.addEventListener('click', (e) => {
           const group = e.currentTarget.closest('.menu-group');
-          
-          // Close other open groups for a true accordion feel
           document.querySelectorAll('.menu-group').forEach(otherGroup => {
               if (otherGroup !== group) otherGroup.classList.remove('is-open');
           });
-
-          // Toggle the clicked group
           group.classList.toggle('is-open');
       });
   });
@@ -93,7 +89,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Profile Photo Expansion Logic ---
   const menuHeader = document.getElementById('menu-header');
   const photoContainer = document.getElementById('menu-user-photo-container');
-
   if (photoContainer && menuHeader) {
       photoContainer.addEventListener('click', () => {
           menuHeader.classList.toggle('is-expanded');
@@ -103,12 +98,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Inject User Data ---
   window.updateMenuUserInfo = () => {
       const nameEl = document.getElementById('menu-user-name');
-      
       const empName = localStorage.getItem('emp_name') || 'Team Member';
       const empPhoto = localStorage.getItem('emp_photo');
-
       if (nameEl) nameEl.innerText = empName;
-
       if (photoContainer) {
           if (empPhoto && empPhoto !== 'null' && empPhoto !== 'undefined') {
               const photoUrl = CONFIG.PROFILE_PHOTO_PATH + empPhoto;

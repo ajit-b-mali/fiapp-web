@@ -1,6 +1,6 @@
 // core/api.js
 import { Toast } from '../components/toast.js';
-import { CONFIG } from './config.js'; // Wiring in the config!
+import { CONFIG } from './config.js';
 
 export const API = {
   async request(endpoint, options = {}) {
@@ -42,8 +42,7 @@ export const API = {
         Toast.show("Server Error: Invalid Response format.", true, safeHtml.substring(0, 200) + "...");
         return null; 
       }
-
-      // THE FIX: Only log success if we explicitly ask for it
+  
       if (response.ok && CONFIG.LOG_NETWORK) {
           console.info(`[API Success] ${cleanEndpoint}:`, json); 
       }
@@ -65,7 +64,6 @@ export const API = {
       return json.data !== undefined ? json.data : json;
 
     } catch (networkError) {
-      // CATCH: No internet, or CORS block
       console.error(`[API Network Error] ${cleanEndpoint}`, networkError);
       Toast.show("Network connection failed. Please check your internet.", true, networkError.message);
       return null;
@@ -84,8 +82,6 @@ export const API = {
         },
         ...options
     });
-    console.log(`[API Download] ${cleanEndpoint} - Status: ${response.status}`);
-    console.log('[API Download]', response);
     if (!response.ok) {
         throw new Error(`File not found (${response.status})`);
     }
@@ -135,7 +131,7 @@ export const API = {
 
       const xhr = new XMLHttpRequest();
       xhr.open('POST', url, true);
-      xhr.withCredentials = true; // Matches 'include' in fetch
+      xhr.withCredentials = true;
 
       // Set default headers
       xhr.setRequestHeader('Accept', 'application/json');

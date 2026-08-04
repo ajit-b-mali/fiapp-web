@@ -5,7 +5,6 @@ export const Debugger = {
   init() {
     if (!CONFIG.DEBUG_MODE) return;
 
-    // THE FIX: Inject directly into the body without a wrapper div that breaks Flexbox
     document.body.insertAdjacentHTML('beforeend', `
       <!-- Floating Trigger Button -->
       <button id="debug-trigger" class="fixed bottom-24 right-4 w-12 h-12 bg-gray-800/80 backdrop-blur text-white rounded-full shadow-2xl z-[9998] flex items-center justify-center active:scale-95 transition-transform border border-gray-600">

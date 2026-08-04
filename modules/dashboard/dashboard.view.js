@@ -36,7 +36,7 @@ export default {
                         </div>
                         <div>
                             <p class="text-sm font-bold text-gray-900">App Updated</p>
-                            <p class="text-xs text-gray-500 mt-1 leading-relaxed font-medium">Live location tracking and DSI reporting features are now active.</p>
+                            <p class="text-xs text-gray-500 mt-1 leading-relaxed font-medium">Bill submission and DSI reporting features are now active.</p>
                         </div>
                     </div>
                 </section>

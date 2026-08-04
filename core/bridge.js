@@ -4,7 +4,6 @@ export const NativeBridge = {
     if (window.AppChannel) {
       const message = JSON.stringify({ action, payload });
       window.AppChannel.postMessage(message);
-      console.log(`[Bridge] Sent:`, action);
     } else {
       console.warn(`[Bridge Missing] Attempted to send:`, action, payload);
     }

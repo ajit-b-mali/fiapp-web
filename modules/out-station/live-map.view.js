@@ -60,8 +60,7 @@ export default {
             const API = new ServerTarget('Index'); 
             const response = await API.call('getLiveLocations');
             
-            markersLayer.clearLayers(); 
-            console.log('Fetched live locations:', response);
+            markersLayer.clearLayers();
             if (!response || response.length === 0) {
                 Toast.show("No team members are currently live.", false);
                 return;

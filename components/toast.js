@@ -28,7 +28,6 @@ export const Toast = {
         </div>
     `;
 
-    // Added event.stopPropagation() to all touch events here so scrolling this box doesn't swipe the toast away
     if (debugInfo) {
       const safeDebugStr = typeof debugInfo === 'object' ? JSON.stringify(debugInfo, null, 2) : String(debugInfo);
       innerHTML += `

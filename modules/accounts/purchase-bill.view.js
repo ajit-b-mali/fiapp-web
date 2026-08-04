@@ -395,7 +395,7 @@ export default {
             if (window.lucide) window.lucide.createIcons();
 
             const payload = { 
-                bill_image_name: actualSavedName, // <-- USING THE REAL NAME
+                bill_image_name: actualSavedName,
                 bill_paid_by: paidBy[0].id, 
                 bill_paid_amount: totalAmount.toFixed(2), 
                 bill_details: billDetails 
