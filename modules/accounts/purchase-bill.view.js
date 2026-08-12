@@ -230,12 +230,20 @@ export default {
             </div>
             <div id="parts-container-${groupId}" class="space-y-2 pl-2 border-l-[2px] border-blue-200"></div>
             <button type="button" class="add-part-btn text-blue-600 text-[10px] font-black uppercase tracking-widest mt-2 ml-3 flex items-center gap-1 hover:text-blue-800" data-group-id="${groupId}">
-                <i data-lucide="plus" class="w-3 h-3"></i> Add Part
+                <i data-lucide="plus" class="w-3 h-3"></i> Add Item
             </button>
         `;
 
         projectContainer.appendChild(groupHTML);
         if (window.lucide) window.lucide.createIcons();
+
+        // Initialize groupData with tracking flags
+        activeGroups.set(groupId, { 
+            projectSelect: null, 
+            parts: new Map(),
+            isPhaseMode: false,
+            projectDetails: null
+        });
 
         const projectSelect = SearchSelect.init(`proj-${groupId}`, {
             isMulti: false, minSearchChars: 0, privacyMode: true,
@@ -243,20 +251,54 @@ export default {
                 const res = await new ServerTarget('Accounts').callLegacy('getActiveProjects', { api: true }); 
                 if (res && res.project_list) return res.project_list.map(p => ({ id: p.project_id, title: p.fi_project_id, subtitle: p.name, raw: p }));
                 return [];
+            },
+            onChange: async (selected) => {
+                const groupData = activeGroups.get(groupId);
+                if (!groupData) return;
+
+                const partsContainer = document.getElementById(`parts-container-${groupId}`);
+                const addBtn = groupHTML.querySelector('.add-part-btn');
+
+                // Clear existing rows whenever project changes since mode (Phase/Part) might shift
+                partsContainer.innerHTML = '';
+                groupData.parts.clear();
+
+                if (selected.length > 0) {
+                    addBtn.innerHTML = `<i data-lucide="loader" class="w-3 h-3 animate-spin"></i> Loading...`;
+                    addBtn.disabled = true;
+                    if (window.lucide) window.lucide.createIcons();
+
+                    try {
+                        // Fetch part/phase details for the selected project
+                        const res = await new ServerTarget('Accounts').callLegacy('getProjectMechPartNumbers', { project_id: selected[0].id });
+                        groupData.projectDetails = res || { part_list: [], phase_list: [] };
+                        
+                        // Check if project is closed (has phase_list)
+                        if (res && res.phase_list && res.phase_list.length > 0) {
+                            groupData.isPhaseMode = true;
+                            addBtn.innerHTML = `<i data-lucide="plus" class="w-3 h-3"></i> Add Phase`;
+                        } else {
+                            groupData.isPhaseMode = false;
+                            addBtn.innerHTML = `<i data-lucide="plus" class="w-3 h-3"></i> Add Part`;
+                        }
+                    } catch (e) {
+                        groupData.isPhaseMode = false;
+                        groupData.projectDetails = { part_list: [], phase_list: [] };
+                        addBtn.innerHTML = `<i data-lucide="plus" class="w-3 h-3"></i> Add Part`;
+                    }
+
+                    addBtn.disabled = false;
+                    if (window.lucide) window.lucide.createIcons();
+                    
+                    // Auto-add the first row for convenience
+                    addPartRow(groupId);
+                } else {
+                    addBtn.innerHTML = `<i data-lucide="plus" class="w-3 h-3"></i> Add Item`;
+                }
             }
         });
 
-        activeGroups.set(groupId, { projectSelect, parts: new Map() });
-
-        const projectInput = document.getElementById(`input-proj-${groupId}`);
-        if (projectInput) {
-            projectInput.addEventListener('blur', () => {
-                setTimeout(() => {
-                    const groupData = activeGroups.get(groupId);
-                    if(groupData) for (const rowRefs of groupData.parts.values()) rowRefs.partSelect.reset();
-                }, 200); 
-            });
-        }
+        activeGroups.get(groupId).projectSelect = projectSelect;
 
         groupHTML.querySelector('.remove-group-btn').addEventListener('click', (e) => {
             const targetId = e.currentTarget.getAttribute('data-group-id');
@@ -266,10 +308,13 @@ export default {
         });
 
         groupHTML.querySelector('.add-part-btn').addEventListener('click', (e) => {
-            addPartRow(e.currentTarget.getAttribute('data-group-id'));
+            const groupData = activeGroups.get(groupId);
+            if (!groupData || !groupData.projectSelect.getSelected().length) {
+                return Toast.show("Please select a Project first.", true);
+            }
+            addPartRow(groupId);
         });
 
-        addPartRow(groupId);
         checkEmptyState();
     };
 
@@ -277,37 +322,70 @@ export default {
         const groupData = activeGroups.get(groupId);
         if(!groupData) return;
 
+        const isPhaseMode = groupData.isPhaseMode;
+        const typeLabel = isPhaseMode ? 'Phase' : 'Part';
+
         globalPartCounter++;
         const rowId = `part-row-${globalPartCounter}`;
         const partZIndex = 10 - (globalPartCounter % 10);
         
         const rowHTML = document.createElement('div');
         rowHTML.id = rowId;
-        rowHTML.className = `flex gap-2 items-end relative z-[${partZIndex}]`;
+        // Adjusted padding and border to group the row elements together neatly
+        rowHTML.className = `flex flex-col gap-2 relative z-[${partZIndex}] bg-white p-2 rounded-lg border border-gray-100 shadow-sm`;
+        
         rowHTML.innerHTML = `
-            <div class="flex-1 relative z-20">
-                ${SearchSelect.render(`part-${rowId}`, 'Part', 'Part...')}
+            <div class="flex gap-2 items-end">
+                <div class="flex-1 relative z-20">
+                    ${SearchSelect.render(`part-${rowId}`, typeLabel, `Select ${typeLabel}...`)}
+                </div>
+                <div class="w-[80px] relative z-10 shrink-0">
+                    <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Cost</label>
+                    <input type="number" id="cost-${rowId}" step="any" placeholder="0" class="w-full bg-gray-50 focus:bg-white border border-gray-200 rounded-lg px-3 py-2.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors text-sm text-center">
+                </div>
+                <button type="button" class="remove-part-btn pb-2 px-1 text-gray-400 hover:text-red-500 active:scale-90 transition-transform" data-group-id="${groupId}" data-row-id="${rowId}">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
-            <div class="w-[80px] relative z-10 shrink-0">
-                <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Cost</label>
-                <input type="number" id="cost-${rowId}" step="any" placeholder="0" class="w-full bg-white border border-gray-200 rounded-lg px-3 py-2.5 outline-none focus:border-blue-500 font-bold text-gray-800 transition-colors text-sm text-center">
+            ${isPhaseMode ? `
+            <div class="relative z-10 mt-1">
+                <label class="block text-xs font-bold text-gray-700 mb-1 ml-1">Bill Comment <span class="text-red-500">*</span></label>
+                <input type="text" id="comment-${rowId}" placeholder="Why is this bill being added?" class="w-full bg-gray-50 focus:bg-white border border-gray-200 rounded-lg px-3 py-2 outline-none focus:border-blue-500 text-gray-800 transition-colors text-sm">
             </div>
-            <button type="button" class="remove-part-btn pb-2 px-1 text-gray-400 hover:text-red-500 active:scale-90 transition-transform" data-group-id="${groupId}" data-row-id="${rowId}">
-                <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
+            ` : ''}
         `;
 
         document.getElementById(`parts-container-${groupId}`).appendChild(rowHTML);
         if (window.lucide) window.lucide.createIcons();
 
         const partSelect = SearchSelect.init(`part-${rowId}`, {
-            isMulti: true, minSearchChars: 0, privacyMode: false,
+            isMulti: !isPhaseMode, 
+            minSearchChars: 0, privacyMode: false,
             fetchFunction: async () => {
-                const selectedProj = groupData.projectSelect.getSelected();
-                if (selectedProj.length === 0) return [];
-                const res = await new ServerTarget('Accounts').callLegacy('getProjectMechPartNumbers', { project_id: selectedProj[0].id });
-                if (res && res.part_list) return res.part_list.map(p => ({ id: p.product_part_numbers_id, title: `(${p.part_number}) ${p.description}`, raw: p }));
-                return [];
+                const details = groupData.projectDetails;
+                if (!details) return [];
+
+                if (isPhaseMode) {
+                    return (details.phase_list || [])
+                        // Filter out any phase where the name contains "stock"
+                        .filter(p => {
+                            const phaseName = (p.name || '').toLowerCase();
+                            return !phaseName.includes('stock');
+                        })
+                        .map(p => ({ 
+                            id: p.project_phase_id, 
+                            title: p.name, 
+                            raw: p 
+                        }));
+                } else {
+                    // Return part list as normal
+                    return (details.part_list || [])
+                        .map(p => ({ 
+                            id: p.product_part_numbers_id, 
+                            title: `(${p.part_number}) ${p.description}`, 
+                            raw: p 
+                        }));
+                }
             }
         });
 
@@ -317,7 +395,10 @@ export default {
             if (!isNaN(val) && val > 0) e.target.value = val.toFixed(2);
         });
 
-        groupData.parts.set(rowId, { partSelect, costInput });
+        // Capture the comment input if it exists
+        const commentInput = isPhaseMode ? document.getElementById(`comment-${rowId}`) : null;
+
+        groupData.parts.set(rowId, { partSelect, costInput, commentInput });
 
         rowHTML.querySelector('.remove-part-btn').addEventListener('click', (e) => {
             const btn = e.currentTarget;
@@ -349,16 +430,34 @@ export default {
         for (const [groupId, groupData] of activeGroups.entries()) {
             const proj = groupData.projectSelect.getSelected();
             if (proj.length === 0) return Toast.show("Please select a valid Project for all groups.", true);
-            if (groupData.parts.size === 0) return Toast.show(`Please add at least one part to Project ${proj[0].title}.`, true);
+            if (groupData.parts.size === 0) return Toast.show(`Please add at least one ${groupData.isPhaseMode ? 'Phase' : 'Part'} to Project ${proj[0].title}.`, true);
 
             for (const [rowId, rowRefs] of groupData.parts.entries()) {
                 const part = rowRefs.partSelect.getSelected();
                 const cost = parseFloat(rowRefs.costInput.value);
-                if (part.length === 0) return Toast.show(`Please select at least one Part Number under Project ${proj[0].title}.`, true);
+                
+                if (part.length === 0) return Toast.show(`Please select at least one ${groupData.isPhaseMode ? 'Phase' : 'Part'} under Project ${proj[0].title}.`, true);
                 if (isNaN(cost) || cost <= 0) return Toast.show(`Please enter a valid Cost under Project ${proj[0].title}.`, true);
 
                 runningTotal += cost;
-                billDetails.push({ project_id: proj[0].id, product_part_numbers_ids: part.map(p => p.id), cost: cost });
+                
+                if (groupData.isPhaseMode) {
+                    const comment = rowRefs.commentInput.value.trim();
+                    if (!comment) return Toast.show(`Please provide a mandatory comment for Bill under Project ${proj[0].title}.`, true);
+
+                    billDetails.push({ 
+                        project_id: proj[0].id, 
+                        project_phase_id: part[0].id, 
+                        cost: cost,
+                        comment: comment 
+                    });
+                } else {
+                    billDetails.push({ 
+                        project_id: proj[0].id, 
+                        product_part_numbers_ids: part.map(p => p.id), 
+                        cost: cost 
+                    });
+                }
             }
         }
 
